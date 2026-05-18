@@ -1,0 +1,26 @@
+problem: "2d_pde" # Folder name for your api.py
+
+model:
+  name: "PNN2D"                # Options: PNN, SIREN, FFN, etc.
+  units: 50
+  n: 50
+  std: 1
+  nz: 1                        # Number of latent/stochastic inputs
+  nx: 1                        # Number of spatial inputs (x, y, t)
+  ny: 1                        # Number of output fields (u, v, p)
+
+training:
+  n: 1000
+  lr: 0.0001
+  bz: 32                       # Batch size
+  save_freq: 1000              # Iterations between checkpoints/plots
+  method: "AD"                 # AD (Autograd) or FD (Finite Difference)
+  seed: 42
+
+physics:
+  # Define your PDE coefficients here
+  parameter_1: 0.5
+  bounds: [0, 1]
+
+data:
+  path: ""

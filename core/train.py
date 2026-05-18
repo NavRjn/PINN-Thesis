@@ -112,6 +112,7 @@ def main(config, run_dir, logger):
         torch.save(model.state_dict(), run_dir / "checkpoints" / "best.pt")
 
     def on_train_end(history):
+        # state_dict = {k: v.cpu() for k, v in model.state_dict().items() if 'theta' not in k} # Do this to avoid CUDA out of memory
         torch.save(model.state_dict(), run_dir / "checkpoints" / "final.pt")
         with open(run_dir / "losses.json", "w") as f:
             json.dump(history, f)
