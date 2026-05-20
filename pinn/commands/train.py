@@ -36,7 +36,7 @@ def parse_set(overrides_set, logger=None):
             d[keys[-1]] = value
     return overrides
 
-def train_from_config(config_name, overrides=None):
+def train_from_config(config_name, overrides=None, run_dir_override=None):
     from importlib import import_module
     from pathlib import Path
     import datetime
@@ -59,10 +59,14 @@ def train_from_config(config_name, overrides=None):
         print(f"Invalid problem: {problem}; implement api.py first.")
         return
 
-    # Create run directory
-    run_id = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    run_dir = CWD / "outputs" / problem / run_id
+    #  Determine run directory
+    if run_dir_override is not None:
+        run_dir = Path(run_dir_override)
+    else:
+        run_id = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        run_dir = Path("outputs") / problem / run_id
 
+    # 2. Create directories
     (run_dir / "checkpoints").mkdir(parents=True, exist_ok=True)
     (run_dir / "figures").mkdir(parents=True, exist_ok=True)
 
