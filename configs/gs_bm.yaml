@@ -8,7 +8,7 @@ model:
   ny: 2                # output dimensions
 
 training:
-  n: 10
+  n: 100
   lr: 0.001
   bz: 10               # batch size for z-sampling
   save_freq: 50        # maps to metric_every

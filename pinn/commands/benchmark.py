@@ -11,6 +11,18 @@ app = typer.Typer()
 logger = get_logger()
 
 
+def get_git_hash():
+    import subprocess
+
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            stderr=subprocess.DEVNULL
+        ).decode("ascii").strip()
+    except Exception:
+        return "untracked"
+
+
 def benchmark(
         config: str = typer.Argument(..., help="Path to config file"),
         runs: int = typer.Option(5, "--runs", "-n", help="Number of seeds to run"),
@@ -71,6 +83,8 @@ def benchmark(
 
     report = {
         "config": config,
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "git_hash": get_git_hash(),
         "runs": runs,
         "metric": target_metric,
         "mean": float(mean_val),
