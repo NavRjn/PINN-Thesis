@@ -199,6 +199,69 @@ def add(
         raise typer.Exit(code=1)
 
 
+import shutil
+
+
+def delete(
+        name: str = typer.Argument(..., help="Name of problem to delete"),
+        delete_source: bool = typer.Option(
+            False, "--all", "-a",
+            help="Delete source files; default: clears only output"
+        ),
+        force: bool = typer.Option(False, "--force", "-f", help="Skip confirmation"),
+):
+    """
+    Delete a PINN problem (outputs, and optionally source/config files).
+    """
+    try:
+        # Define paths
+        outputs_dir = CWD / "outputs" / name
+        problem_dir = PROBLEMS_DIR / name
+        config_path = CONFIGS_DIR / f"{name}.yaml"
+
+        # Determine what exists and what is requested to be deleted
+        planned = []
+
+        if outputs_dir.exists():
+            planned.append(("OUTPUT", outputs_dir))
+
+        if delete_source:
+            if problem_dir.exists():
+                planned.append(("SOURCE", problem_dir))
+            if config_path.exists():
+                planned.append(("CONFIG", config_path))
+
+        if not planned:
+            typer.echo(f"No files or directories found for problem '{name}'.")
+            return
+
+        # Handle Confirmation & Plan
+        if not force:
+            typer.echo("\n=== DELETION PLAN ===")
+            for typ, path in planned:
+                typer.echo(f"{typ:7} | DELETE ❌ | {path}")
+            typer.echo("=====================\n")
+
+            confirmed = typer.confirm("Are you sure you want to delete these files?", default=False)
+            if not confirmed:
+                typer.echo("Aborted.")
+                return
+
+        # Perform Deletion
+        for typ, path in planned:
+            if path.is_file():
+                path.unlink()
+            elif path.is_dir():
+                shutil.rmtree(path)
+            typer.echo(f"[DELETED] {path}")
+
+        typer.echo(f"\n🗑️  Successfully deleted '{name}'!")
+
+    except Exception as e:
+        typer.echo(f"[ERROR] {e}", err=True)
+        raise typer.Exit(code=1)
+
+
 # =========================================================
 # DIRECT EXECUTION
 # =========================================================

@@ -27,6 +27,7 @@ from pinn.registry import (
 from pinn.commands.train import train as train_cmd
 from pinn.commands.visualize import viz as viz_cmd
 from pinn.commands.add import add as add_cmd
+from pinn.commands.add import delete as del_cmd
 from pinn.commands.init import init as init_cmd
 
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
@@ -44,6 +45,7 @@ console = Console()
 app.command()(train_cmd)
 app.command()(viz_cmd)
 app.command()(add_cmd)
+app.command()(del_cmd)
 app.command()(init_cmd)
 
 

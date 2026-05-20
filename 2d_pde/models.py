@@ -1,10 +1,11 @@
 import torch.nn as nn
 import torch
+from core.models import Module
 from . import utils
 
-class PNN(nn.Module):
-    def __init__(self, units=32, layers=2, **_):
-        super().__init__()
+class PNN(Module):
+    def __init__(self, nx, ny, units=32, layers=2, **_):
+        super().__init__(nx, ny)
         net = [nn.Linear(1, units), nn.Tanh()]
         for _ in range(layers - 1):
             net += [nn.Linear(units, units), nn.Tanh()]
@@ -14,9 +15,9 @@ class PNN(nn.Module):
     def forward(self, x):
         return self.net(x)
 
-class PNN2D(nn.Module):
-    def __init__(self, units=50, n=100, std=1, activation=torch.tanh):
-        super(PNN2D, self).__init__()
+class PNN2D(Module):
+    def __init__(self, nx, ny, units=50, n=100, std=1, activation=torch.tanh):
+        super(PNN2D, self).__init__(nx, ny)
         self.n = n
         self.std = std
         self.activation = activation

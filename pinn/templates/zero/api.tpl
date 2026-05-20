@@ -31,9 +31,12 @@ class API(BaseProblemAPI):
     def post_process(self, history, run_dir):
         plot_loss_curves(history, run_dir)
 
-    def _build_model(self, config):
+    @classmethod
+    def _build_model(cls, config):
         c = config.get("model", {})
-        return self.model_map[c.get("name", "PNN")](
+        nx, ny = c.get("nx", 1), c.get("ny", 1)
+        return cls.model_map[c.get("name", "PNN")](
+            nx, ny,
             units=c.get("units", 32),
             layers=c.get("layers", 2)
         )
@@ -54,11 +57,7 @@ class API(BaseProblemAPI):
             print("[WARN] No checkpoint found for visualization")
             return
 
-        model_cfg = config.get("model", {})
-        model = PNN(
-            units=model_cfg.get("units", 32),
-            layers=model_cfg.get("layers", 2)
-        ).to(device)
+        model = cls._build_model(config).to(device)
 
         model.load_state_dict(torch.load(ckpt_path, map_location=device))
         model.eval()

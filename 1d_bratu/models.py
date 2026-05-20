@@ -1,5 +1,6 @@
 import torch.nn as nn
 import torch
+from core.models import Module
 import torch.nn.functional as F
 import numpy as np
 
@@ -7,14 +8,15 @@ import numpy as np
 from . import utils
     
 
-class PNN(nn.Module):
+class PNN(Module):
     
-    def __init__(self, activation=torch.tanh, **config):
-        super(PNN, self).__init__()
+    def __init__(self, nx, ny, activation=torch.tanh, **config):
+        super(PNN, self).__init__(nx, ny)
         n = config["n"]
         std = config["std"]
         factor = config["factor"]
         units = config["units"]
+        # Only contractual. TODO: implement nx, ny
         self.n = n
         self.std = std
         self.factor = factor

@@ -208,11 +208,12 @@ class API(BaseProblemAPI):
         std = cfg.get("std", 1.0)
         factor = cfg.get("factor", 1.0)
         n = cfg.get("ensemble_size", 100)
+        nx, ny = cfg.get("nx", 1), cfg.get("ny", 1)
 
         if model_type not in self.model_map:
             raise ValueError(f"Unknown model_type: {model_type}")
 
-        model = self.model_map.get(model_type, models.PNN)(
+        model = self.model_map.get(model_type, models.PNN)(nx, ny,
             n=n,
             std=std,
             units=units,

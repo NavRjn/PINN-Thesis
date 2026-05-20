@@ -58,7 +58,8 @@ class API(BaseProblemAPI):
 
     def _build_model(self, config):
         c = config.get("model", {})
-        return self.model_map[c.get("name", "PNN2D")](
+        nx, ny = c.get("nx", 1), c.get("ny", 1)
+        return self.model_map[c.get("name", "PNN2D")](nx, ny,
             units=c.get("units", 50),
             layers=c.get("n", 100),
             std=c.get("std", 1)
