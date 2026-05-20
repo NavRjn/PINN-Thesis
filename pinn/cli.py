@@ -30,6 +30,7 @@ from pinn.commands.add import add as add_cmd
 from pinn.commands.add import delete as del_cmd
 from pinn.commands.init import init as init_cmd
 from pinn.commands.validate import validate as validate_cmd
+from pinn.commands.benchmark import benchmark as benchmark_cmd
 
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
@@ -49,6 +50,7 @@ app.command()(add_cmd)
 app.command()(del_cmd)
 app.command()(init_cmd)
 app.command()(validate_cmd)
+app.command()(benchmark_cmd)
 
 
 @app.command()

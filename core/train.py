@@ -127,7 +127,7 @@ def main(config, run_dir, logger):
 
     logger.info(f"Training run initiated: {run_dir}")
 
-    _ = training_loop(
+    return training_loop(
         n_iters=n_iters,
         problem=problem,
         save_best_loss=save_best_loss,
@@ -135,4 +135,6 @@ def main(config, run_dir, logger):
         logger=logger,
         use_wandb=use_wandb,
     )
+
+
 

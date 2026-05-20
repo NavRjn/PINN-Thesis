@@ -41,6 +41,7 @@ def train_from_config(config_name, overrides=None, run_dir_override=None):
     from pathlib import Path
     import datetime
     from core.utils import get_logger
+    import core.train as module
     logger = get_logger()
 
     if overrides is None:
@@ -78,8 +79,8 @@ def train_from_config(config_name, overrides=None, run_dir_override=None):
     logger.info(f"Training run initiated: {run_dir}")
     logger.info("Using unified training loop.")
 
-    module = import_module("core.train")
-    module.main(config, run_dir, logger)
+    history = module.main(config, run_dir, logger)
+    return history
 
 
 # @app.callback(invoke_without_command=True)
