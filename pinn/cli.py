@@ -3,6 +3,9 @@ from pathlib import Path
 from rich.console import Console
 import os
 import sys
+from enum import Enum
+from rich.table import Table
+import json
 
 # Temporary hack to ensure CLI works when run from the root of the repo
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -70,21 +73,90 @@ def list():
         runs = list_runs(p)
         console.print(f"- {p} ({len(runs)} runs)")
 
+
+class SortRunsBy(str, Enum):
+    time = "time"
+    n = "n"
+    loss = "loss"
+
+
 @app.command()
-def runs(problem: str):
+def runs(
+        problem: str,
+        quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print run names (timestamps)"),
+        sort: SortRunsBy = typer.Option(SortRunsBy.time, "--sort", "-s", help="Sort table by: time, n, loss"),
+        top: int = typer.Option(25, "--top", "-t", help="Number of runs to show in the table (after sorting)")
+):
     """
-    List runs for a given problem.
+    List runs for a given problem, showing epochs and final loss.
     """
+    from tqdm import tqdm
+
     run_dirs = list_runs(problem)
 
     if not run_dirs:
         console.print(f"No runs found for {problem}")
         return
 
-    console.print(f"\n[bold]Runs for {problem}:[/bold]\n")
+    if quiet:
+        for r in run_dirs:
+            console.print(r.name)
+        return
 
-    for r in run_dirs:
-        console.print(f"- {r.name}")
+    data = []
+    for r in tqdm(run_dirs):
+        n_epochs = 0
+        final_loss = float("inf")
+
+        try:
+            loss_path = r / "losses.json"
+            if loss_path.exists():
+                # 1. Stream from disk (saves memory over read_text)
+                with open(loss_path, "r") as f:
+                    losses = json.load(f)
+
+                obj_dict = losses.get("obj", {})
+                if obj_dict:
+                    # 2. O(N) max search (way faster than sorting 50,000 keys)
+                    last_step = max(obj_dict.keys(), key=int)
+                    n_epochs = int(last_step)
+                    final_loss = obj_dict[last_step]
+
+                # 3. Explicitly free memory to prevent thrashing
+                del obj_dict
+                del losses
+        except Exception:
+            pass
+
+        data.append({
+            "time": r.name,
+            "n": n_epochs,
+            "loss": final_loss
+        })
+
+    # Apply Sorting
+    if sort == SortRunsBy.time:
+        data.sort(key=lambda x: x["time"], reverse=True)
+    elif sort == SortRunsBy.n:
+        data.sort(key=lambda x: x["n"], reverse=True)
+    elif sort == SortRunsBy.loss:
+        data.sort(key=lambda x: x["loss"])
+
+    # Build and render the table
+    table = Table(title=f"Runs for [bold green]{problem}[/bold green]", show_header=True, header_style="bold cyan")
+    table.add_column("Run (Timestamp)", style="dim")
+    table.add_column("Epochs (n)", justify="right")
+    table.add_column("Final Loss", justify="right", style="yellow")
+
+    for row in data[:top]:
+        loss_str = f"{row['loss']:.4e}" if row['loss'] != float("inf") else "N/A"
+        table.add_row(
+            row["time"],
+            str(row["n"]),
+            loss_str
+        )
+
+    console.print(table)
 
 @app.command()
 def info(problem: str, run: str = None):
