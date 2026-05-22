@@ -183,31 +183,31 @@ class ProblemDefinition:
         Fr = self.physics_cfg.get("Fr", 0.028)
         Kr = self.physics_cfg.get("Kr", 0.057)
 
-        # Spatial step and stability-bound time step
-        dx = 1.0 / N
-        dt = 0.2 * (dx ** 2) / max(D1, D2)
+        # MATCHING THE PINN SCALING: Treat dx=1.0.
+        # With D1 < 0.25, a time step of dt=1.0 is stable for Forward Euler.
+        dx = 1.0
+        dt = 1.0
 
-        # Initialize flat trivial state
         u = np.ones((N, N))
         v = np.zeros((N, N))
 
-        # Add the necessary central "seed" required for GS patterns to form
+        # Seed the center
         r = int(N / 10)
-        mid = int(N *3/4)
+        mid = int(N / 2)
         u[mid - r:mid + r, mid - r:mid + r] = 0.50
         v[mid - r:mid + r, mid - r:mid + r] = 0.25
 
-        # Add 1% noise to break perfect symmetry
+        # Add 1% noise
         u += np.random.rand(N, N) * 0.01
         v += np.random.rand(N, N) * 0.01
 
         print(f"Running Numerical Solver for {steps} steps...")
         for _ in tqdm(range(steps)):
-            # Laplacian using periodic boundary conditions (np.roll)
+            # Pure finite difference without dx division (since dx=1)
             lap_u = (np.roll(u, 1, axis=0) + np.roll(u, -1, axis=0) +
-                     np.roll(u, 1, axis=1) + np.roll(u, -1, axis=1) - 4 * u) / (dx ** 2)
+                     np.roll(u, 1, axis=1) + np.roll(u, -1, axis=1) - 4 * u)
             lap_v = (np.roll(v, 1, axis=0) + np.roll(v, -1, axis=0) +
-                     np.roll(v, 1, axis=1) + np.roll(v, -1, axis=1) - 4 * v) / (dx ** 2)
+                     np.roll(v, 1, axis=1) + np.roll(v, -1, axis=1) - 4 * v)
 
             uvv = u * v * v
             u += dt * (D1 * lap_u - uvv + Fr * (1 - u))
