@@ -32,8 +32,13 @@ class API(BaseProblemAPI):
         arch = model_cfg.get("arch", "SIREN+POSENC")
         use_two_models = model_cfg.get("name", "DualNet") == "DualNet"
         nz, nx = model_cfg.get("nz", 1), model_cfg.get("nx", 2)
+        w0 = model_cfg.get("w0_initial", 3.0)
 
-        model = self.problem.model or init_model(arch=arch, use_two_models=use_two_models, nz=nz, nx=nx).to(device)
+        model = (
+                self.problem.model
+                or
+                init_model(arch=arch, use_two_models=use_two_models, nz=nz, nx=nx, w0_initial=w0).to(device)
+        )
         optimizer = self.problem.optimizer or torch.optim.Adam(model.parameters(), lr=train_cfg.get("lr", 1e-4))
         self.problem.bind_model(model)
 

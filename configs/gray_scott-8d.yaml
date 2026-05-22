@@ -18,7 +18,7 @@ training:
   w_grad: 0.0001
   sigma: 1.0           # latent sampling spread
   seed: 0
-  w_div: 0 # 5e-4
+  w_div: 5e-4
   w0_initial: 3.0
 
 physics:

@@ -75,7 +75,7 @@ def analyze_latent_space(model, run_dir, config):
 
         frames.append(
             go.Frame(
-                data=[go.Heatmap(z=Y, colorscale="Viridis", zmin=0.0, zmax=1.0)],
+                data=[go.Heatmap(z=Y, colorscale="Viridis", )], # zmin=0.0, zmax=1.0
                 name=f"{i}",
                 layout=go.Layout(
                     annotations=[dict(
