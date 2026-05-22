@@ -69,7 +69,7 @@ def analyze_latent_space(model, run_dir, config):
         x_tp, z_tp = utils.tensor_product_xz(x, z.unsqueeze(0), device)
 
         with torch.no_grad():
-            Y = model(x_tp, z_tp)[..., 0].reshape(X0.shape).cpu().numpy()
+            Y = model(x_tp, z_tp)[..., 1].reshape(X0.shape).cpu().numpy()
             loss = residual_at_z_fd(model, x, z, config, N, N, dx0, dx1, device)
             losses.append(loss)
 

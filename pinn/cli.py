@@ -4,8 +4,7 @@ from rich.console import Console
 import os
 import sys
 from enum import Enum
-from rich.table import Table
-import json
+
 
 # Temporary hack to ensure CLI works when run from the root of the repo
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +90,8 @@ def runs(
     List runs for a given problem, showing epochs and final loss.
     """
     from tqdm import tqdm
+    from rich.table import Table
+    import json
 
     run_dirs = list_runs(problem)
 
@@ -226,6 +227,39 @@ def info(problem: str, run: str = None):
 
     if last_loss is not None:
         console.print(f"\n[bold green]Last loss:[/bold green] {last_loss}")
+
+
+# Add this to pinn/cli.py
+@app.command()
+def solve(config_file: str = typer.Argument(..., help="Config file for parameters"),
+          n: int = typer.Option(10000, "--n", "-n", help="Number of steps for numerical solver")):
+    """
+    Run traditional numerical solver to generate Ground Truth.
+    """
+    import matplotlib.pyplot as plt
+    from pinn.commands.train import load_config
+    import importlib
+
+    config = load_config(config_file)
+    problem_name = config["problem"]
+
+    # Load problem definition
+    api = importlib.import_module(f"{problem_name}.api").API()
+    api.setup_problem(config, "cpu", None)
+
+    # Run solver
+    u_true, v_true = api.problem.solve_numerical(steps=n)
+
+    # Plot
+    fig, ax = plt.subplots(1, 2, figsize=(10, 5))
+    ax[0].imshow(u_true, cmap='viridis');
+    ax[0].set_title("Ground Truth: Species U")
+    ax[1].imshow(v_true, cmap='inferno');
+    ax[1].set_title("Ground Truth: Species V")
+
+    out_path = Path("outputs")/ problem_name / "ground_truth_baseline.png"
+    plt.savefig(out_path)
+    console.print(f"[green]Saved Ground Truth to {out_path}[/green]")
 
 if __name__ == "__main__":
     app()

@@ -1,4 +1,5 @@
 import torch
+import numpy as np
 import torch.nn as nn
 
 from core.BaseProblemAPI import BaseProblemAPI
@@ -15,10 +16,12 @@ class API(BaseProblemAPI):
     def __init__(self):
         super().__init__()
         self.problem = None
+        self.config = None
 
     def setup_problem(self, config, device, logger):
 
         self.problem = ProblemDefinition(config, device)
+        self.config = config
 
         model_cfg = config.get("model", {})
         train_cfg = config.get("training", {})
@@ -59,11 +62,13 @@ class API(BaseProblemAPI):
 
         total_input_dim = first_layer.in_features
 
+        config = self.config
+
         # Assuming standard SIREN+POSENC with N_posenc=1 and nx=2 (dim=4)
         # nz = total_input_dim - 4
-        nz = total_input_dim - 4
-        sigma = 1.0  # Or pull from config
-        bounds = [0, 1, 0, 1]
+        nz = config["model"].get("nz", total_input_dim - 4)  # Fallback to calculation if not in config
+        sigma = config["training"].get("sigma", 1.0)  # Default sigma if not specified
+        bounds = config["physics"].get("bounds", [0, 1, 0, 1])  # Default bounds if not specified
 
         # 2. Sample with the CORRECT nz dimension
         z_test = utils.sample_z(1, nz, sigma, device)
@@ -79,8 +84,24 @@ class API(BaseProblemAPI):
 
         plot_latent_histogram(history['z'], run_dir)
 
-        print(f"Gray-Scott post-processing complete in {run_dir}")
+        try:
+            z_history_np = np.array(history['z']).reshape(-1, 8)
 
+            # Calculate the radial distance of every sampled point from the origin
+            radii = np.linalg.norm(z_history_np, axis=1)
+            if radii.size == 0:
+                print("Empty Radii")
+                return
+
+            print(f"📊 Hyper-dimensional Distribution Check:")
+            print(f"   Target Shell Radius Expected: {config['training']['sigma'] * np.sqrt(8):.2f}")
+            print(f"   Actual Sampled Mean Radius:  {radii.mean():.2f} ± {radii.std():.2f}")
+            print(f"   Min Radius Sampled:          {radii.min():.2f} | Max Radius: {radii.max():.2f}")
+
+            print(f"Gray-Scott post-processing complete in {run_dir}")
+        except Exception as e:
+            self.logger.error(f"Error processing latent history for radius check: {e}")
+            print(f"Gray-Scott post-processing complete with errors in {run_dir}")
 
 
     @classmethod
@@ -89,6 +110,7 @@ class API(BaseProblemAPI):
         from . import models
         from . import utils as gs_utils
         from .plot import analyze_latent_space
+        from .manifold import plot_pattern_manifold
 
         # 1. Correctly extract hyperparameters from the nested config
         # Use the 'model' sub-dictionary!
@@ -124,3 +146,6 @@ class API(BaseProblemAPI):
 
         # Latent Analysis (The Plotly Animation)
         analyze_latent_space(model, run_dir, config)
+
+        # Manifold Visualization
+        plot_pattern_manifold(model, config, device, run_dir, n_samples=300)

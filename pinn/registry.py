@@ -15,7 +15,7 @@ def list_runs(problem: str):
     base = OUTPUTS / problem
     if not base.exists():
         return []
-    return sorted([p for p in base.iterdir() if p.is_dir()])
+    return sorted([p for p in base.iterdir() if p.is_dir() and p.name[0].isnumeric()])
 
 
 def load_config(run_dir: Path):

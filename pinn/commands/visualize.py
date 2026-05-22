@@ -71,7 +71,7 @@ def get_latest_run_global():
         if not base.exists():
             continue
 
-        runs = sorted(base.glob("*"))
+        runs = sorted(base.glob("20*"))
         if not runs:
             continue
 

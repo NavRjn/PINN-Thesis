@@ -47,7 +47,6 @@ class ProblemDefinition:
         (self.v_laplacian, self.vf_x, self.vf_z) = utils.get_ad_operators(model)
         self.params = params
 
-
     def grid_sampler(self):
 
         method = self.train_cfg.get("method", "FD")
@@ -82,7 +81,6 @@ class ProblemDefinition:
             "dx1": dx1
         }
 
-
     def loss_fn(self, model, batch):
 
         method = self.train_cfg.get("method", "FD")
@@ -108,12 +106,9 @@ class ProblemDefinition:
 
         if method == "AD":
             ys_lap = self.v_laplacian(self.params, x_tp, z_tp).reshape(bz, -1, ny)
-
             y0_lap = ys_lap[..., 0]
             y1_lap = ys_lap[..., 1]
-
             y_x = self.vf_x(self.params, x_tp, z_tp).reshape(bz, -1, ny, nx)
-
             grad_norms = y_x[0].square().mean()
         else:
             Y0 = y0.reshape(bz, N, N)
@@ -123,7 +118,6 @@ class ProblemDefinition:
             y1_lap = utils.laplacian_conv(Y1, dx0, dx1, self.device).reshape(bz, -1)
 
             Y0_x0, Y0_x1 = utils.gradient_conv(Y0, dx0, dx1, self.device)
-
             grad_norms = (Y0_x0.square() + Y0_x1.square()).mean() / 32
 
         # ------------------------------------------------------
@@ -144,7 +138,7 @@ class ProblemDefinition:
         loss_obj = (res1.square() + res2.square()).mean()
 
         # ------------------------------------------------------
-        # REGULARIZATION
+        # REGULARIZATION & DIVERSITY
         # ------------------------------------------------------
 
         softplus = nn.Softplus(beta=10)
@@ -154,11 +148,69 @@ class ProblemDefinition:
         else:
             loss_grad = -torch.clip(grad_norms, max=1)
 
-        total_loss = (loss_obj + self.train_cfg.get("w_grad", 1e-4)* loss_grad)
+        # Apply Diversity Loss (we only check diversity on y1, the pattern-forming species)
+        # Flatten y1 to [bz, N*N] to compute pairwise distances
+        w_div = float(self.train_cfg.get("w_div", 0.0))
+        if w_div > 0 and bz > 1:
+            loss_div = utils.loss_diversity(y1.reshape(bz, -1))
+        else:
+            loss_div = torch.tensor(0.0, device=self.device)
+
+        # Final Loss
+        total_loss = (loss_obj
+                      + self.train_cfg.get("w_grad", 1e-4) * loss_grad
+                      + w_div * loss_div)
 
         metrics = {
             "obj": loss_obj.item(),
-            "grad": -loss_grad.item()
+            "grad": -loss_grad.item(),
+            "div": loss_div.item()  # Log this to WandB to track mode collapse
         }
 
         return total_loss, metrics
+
+    def solve_numerical(self, steps=5000):
+        """
+        Traditional Forward-Euler Finite Difference solver for Gray-Scott.
+        Used to generate ground truth for PINN validation.
+        """
+        import numpy as np
+        from tqdm import tqdm
+
+        N = self.physics_cfg.get("grid_N", 64)
+        D1 = self.physics_cfg.get("D1", 0.1)
+        D2 = self.physics_cfg.get("D2", 0.05)
+        Fr = self.physics_cfg.get("Fr", 0.028)
+        Kr = self.physics_cfg.get("Kr", 0.057)
+
+        # Spatial step and stability-bound time step
+        dx = 1.0 / N
+        dt = 0.2 * (dx ** 2) / max(D1, D2)
+
+        # Initialize flat trivial state
+        u = np.ones((N, N))
+        v = np.zeros((N, N))
+
+        # Add the necessary central "seed" required for GS patterns to form
+        r = int(N / 10)
+        mid = int(N *3/4)
+        u[mid - r:mid + r, mid - r:mid + r] = 0.50
+        v[mid - r:mid + r, mid - r:mid + r] = 0.25
+
+        # Add 1% noise to break perfect symmetry
+        u += np.random.rand(N, N) * 0.01
+        v += np.random.rand(N, N) * 0.01
+
+        print(f"Running Numerical Solver for {steps} steps...")
+        for _ in tqdm(range(steps)):
+            # Laplacian using periodic boundary conditions (np.roll)
+            lap_u = (np.roll(u, 1, axis=0) + np.roll(u, -1, axis=0) +
+                     np.roll(u, 1, axis=1) + np.roll(u, -1, axis=1) - 4 * u) / (dx ** 2)
+            lap_v = (np.roll(v, 1, axis=0) + np.roll(v, -1, axis=0) +
+                     np.roll(v, 1, axis=1) + np.roll(v, -1, axis=1) - 4 * v) / (dx ** 2)
+
+            uvv = u * v * v
+            u += dt * (D1 * lap_u - uvv + Fr * (1 - u))
+            v += dt * (D2 * lap_v + uvv - (Fr + Kr) * v)
+
+        return u, v

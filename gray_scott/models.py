@@ -81,22 +81,22 @@ class DualNet(nn.Module):
         return torch.stack([model(x, z) for model in self.models], dim=-1)
 
 
-def init_model(arch="SIREN+POSENC", use_two_models=True, nz=0, nx=2):
+def init_model(arch="SIREN+POSENC", use_two_models=True, nz=0, nx=2, w0_initial=30):
     assert arch in ["SIREN", "SIREN+POSENC", "FFN"], "unknown architecture"
     logger.debug(f"Initializing model: arch={arch}, use_two_models={use_two_models}, nz={nz}, nx={nx}")
     if arch == "SIREN":
         if use_two_models:
             model = DualNet([PosEncSIREN(ks=[nx + nz, 256, 128, 1]) for _ in range(2)])
         else:
-            model = PosEncSIREN(ks=[nx + nz, 256, 256, 2], w0_initial=30)
+            model = PosEncSIREN(ks=[nx + nz, 256, 256, 2], w0_initial=w0_initial)
     elif arch == "SIREN+POSENC":
         N_posenc = 1
         enc_dim = 2 * nx * N_posenc
         if use_two_models:
             model = DualNet(
-                [PosEncSIREN(ks=[enc_dim + nz, 256, 128, 1], N_posenc=N_posenc, w0_initial=3.0) for _ in range(2)])
+                [PosEncSIREN(ks=[enc_dim + nz, 256, 128, 1], N_posenc=N_posenc, w0_initial=w0_initial) for _ in range(2)])
         else:
-            model = PosEncSIREN(ks=[enc_dim + nz, 256, 256, 2], N_posenc=N_posenc, w0_initial=3.0)
+            model = PosEncSIREN(ks=[enc_dim + nz, 256, 256, 2], N_posenc=N_posenc, w0_initial=w0_initial)
     elif arch == "FFN":
         N_ffeat = 128
         enc_dim = 2 * N_ffeat if N_ffeat else nx
@@ -114,5 +114,6 @@ def build_model_from_config(config):
     use_two_models = config.get("name", "DualNet") == "DualNet"
     nz = config.get("nz", 1)
     nx = config.get("nx", 2)  # Gray-Scott uses 2 spatial dimensions
+    w0_initial = config.get("w0_initial", 3.0)
 
-    return init_model(arch=arch, use_two_models=use_two_models, nz=nz, nx=nx)
+    return init_model(arch=arch, use_two_models=use_two_models, nz=nz, nx=nx, w0_initial=w0_initial)
