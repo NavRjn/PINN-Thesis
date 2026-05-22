@@ -10,10 +10,11 @@ def get_device():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def training_loop(n_iters, problem, save_best_loss, on_train_end, logger=None, use_wandb=False):
+def training_loop(n_iters, problem, run_dir, save_best_loss, on_train_end, logger=None, use_wandb=False, save_freq=None):
     pbar = trange(n_iters)
     best_loss = float("inf")
     keys = problem.get_metric_keys()
+    print(":KEYS: ", keys)
     history = {'obj': {}, 'z': []} | dict.fromkeys(keys, {})
 
     model = problem.model
@@ -56,9 +57,8 @@ def training_loop(n_iters, problem, save_best_loss, on_train_end, logger=None, u
                 save_best_loss(i, loss.item())
 
             # Checkpointing
-            # if i % config["training"].get("save_freq", 1000) == 0:
-            #     TODO: Implement other metrics: latent sensitivity, spectral metrics, etc. in the loss function and log them here
-            #     torch.save(model.state_dict(), run_dir / "checkpoints" / f"model_{i}.pt")
+            if i % save_freq == 0:
+                torch.save(model.state_dict(), run_dir / "checkpoints" / f"model_{i}.pt")
     except KeyboardInterrupt:
         print(f"\nTraining interrupted by user at {i}. Saving current state.")
     except Exception as e:
@@ -107,6 +107,8 @@ def main(config, run_dir, logger):
     # 3. Unified Training Loop
     n_iters = config["training"].get("n", 1_000)
 
+    save_freq = config["training"].get("save_freq", None)
+
     def save_best_loss(i, best_loss):
         # logger.debug(f"New best loss: {best_loss:.2e} at iteration {i + 1}")
         torch.save(model.state_dict(), run_dir / "checkpoints" / "best.pt")
@@ -130,10 +132,12 @@ def main(config, run_dir, logger):
     return training_loop(
         n_iters=n_iters,
         problem=problem,
+        run_dir=run_dir,
         save_best_loss=save_best_loss,
         on_train_end=on_train_end,
         logger=logger,
         use_wandb=use_wandb,
+        save_freq=save_freq,
     )
 
 

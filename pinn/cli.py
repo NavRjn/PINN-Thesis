@@ -5,7 +5,6 @@ import os
 import sys
 from enum import Enum
 
-
 # Temporary hack to ensure CLI works when run from the root of the repo
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = Path.cwd()
@@ -232,7 +231,9 @@ def info(problem: str, run: str = None):
 # Add this to pinn/cli.py
 @app.command()
 def solve(config_file: str = typer.Argument(..., help="Config file for parameters"),
-          n: int = typer.Option(10000, "--n", "-n", help="Number of steps for numerical solver")):
+          n: int = typer.Option(10000, "--n", "-n", help="Number of steps for numerical solver"),
+          name: str = typer.Option("TEST", "--name", help="Name and save directory")
+          ):
     """
     Run traditional numerical solver to generate Ground Truth.
     """
@@ -245,21 +246,24 @@ def solve(config_file: str = typer.Argument(..., help="Config file for parameter
 
     # Load problem definition
     api = importlib.import_module(f"{problem_name}.api").API()
+    plot_trajectory = importlib.import_module(f"{problem_name}.plot").plot_numerical_trajectory
     api.setup_problem(config, "cpu", None)
 
     # Run solver
-    u_true, v_true = api.problem.solve_numerical(steps=n)
-
-    # Plot
-    fig, ax = plt.subplots(1, 2, figsize=(10, 5))
-    ax[0].imshow(u_true, cmap='viridis');
-    ax[0].set_title("Ground Truth: Species U")
-    ax[1].imshow(v_true, cmap='inferno');
-    ax[1].set_title("Ground Truth: Species V")
-
-    out_path = Path("outputs")/ problem_name / "ground_truth_baseline.png"
-    plt.savefig(out_path)
-    console.print(f"[green]Saved Ground Truth to {out_path}[/green]")
+    history = api.problem.solve_numerical(steps=n)
+    # u_true, v_true = history[-1].get("u", []), history[-1].get("v", [])
+    #
+    # # Plot
+    # fig, ax = plt.subplots(1, 2, figsize=(10, 5))
+    # ax[0].imshow(u_true, cmap='viridis');
+    # ax[0].set_title("Ground Truth: Species U")
+    # ax[1].imshow(v_true, cmap='inferno');
+    # ax[1].set_title("Ground Truth: Species V")
+    #
+    # out_path = Path("outputs")/ problem_name / "ground_truth_baseline.png"
+    # plt.savefig(out_path)
+    # console.print(f"[green]Saved Ground Truth to {out_path}[/green]")
+    plot_trajectory(history, Path("outputs") / problem_name / f"gt_{name}")
 
 if __name__ == "__main__":
     app()

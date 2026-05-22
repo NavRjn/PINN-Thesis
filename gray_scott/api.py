@@ -5,7 +5,8 @@ import torch.nn as nn
 from core.BaseProblemAPI import BaseProblemAPI
 from .models import init_model
 from . import utils
-from .plot import plot_loss_curves, plot_batch_fields_fd, plot_resolution_convergence, plot_latent_histogram
+from .plot import plot_loss_curves, plot_batch_fields_fd, plot_resolution_convergence, plot_latent_histogram, \
+    plot_training_evolution
 from .problem import ProblemDefinition
 
 
@@ -15,6 +16,7 @@ class API(BaseProblemAPI):
 
     def __init__(self):
         super().__init__()
+        self.metric_keys = ProblemDefinition.metric_keys
         self.problem = None
         self.config = None
 
@@ -154,3 +156,6 @@ class API(BaseProblemAPI):
 
         # Manifold Visualization
         plot_pattern_manifold(model, config, device, run_dir, n_samples=300)
+
+        # Evolution:
+        plot_training_evolution(model, config, run_dir, device)

@@ -6,7 +6,7 @@ from . import utils
 
 class ProblemDefinition:
 
-    metric_keys = ["grad"]
+    metric_keys = ["grad", "div"]
 
     def __init__(self, config, device):
 
@@ -19,6 +19,7 @@ class ProblemDefinition:
 
         self.model = None
         self.optimizer = None
+        self.metric_keys = ["grad", "div"]
 
         self._setup_operators()
 
@@ -169,7 +170,7 @@ class ProblemDefinition:
 
         return total_loss, metrics
 
-    def solve_numerical(self, steps=5000):
+    def solve_numerical(self, steps=5000) -> list[dict]:
         """
         Traditional Forward-Euler Finite Difference solver for Gray-Scott.
         Used to generate ground truth for PINN validation.
@@ -177,40 +178,40 @@ class ProblemDefinition:
         import numpy as np
         from tqdm import tqdm
 
+        save_freq = 100
+
         N = self.physics_cfg.get("grid_N", 64)
-        D1 = self.physics_cfg.get("D1", 0.1)
-        D2 = self.physics_cfg.get("D2", 0.05)
-        Fr = self.physics_cfg.get("Fr", 0.028)
-        Kr = self.physics_cfg.get("Kr", 0.057)
+        D1, D2 = self.physics_cfg.get("D1", 0.1), self.physics_cfg.get("D2", 0.05)
+        Fr, Kr = self.physics_cfg.get("Fr", 0.028), self.physics_cfg.get("Kr", 0.057)
+        dx, dt = 1.0, 1.0
 
-        # MATCHING THE PINN SCALING: Treat dx=1.0.
-        # With D1 < 0.25, a time step of dt=1.0 is stable for Forward Euler.
-        dx = 1.0
-        dt = 1.0
-
-        u = np.ones((N, N))
-        v = np.zeros((N, N))
-
-        # Seed the center
-        r = int(N / 10)
-        mid = int(N / 2)
+        u, v = np.ones((N, N)), np.zeros((N, N))
+        mid, r = int(N / 2), int(N / 10)
         u[mid - r:mid + r, mid - r:mid + r] = 0.50
         v[mid - r:mid + r, mid - r:mid + r] = 0.25
-
-        # Add 1% noise
         u += np.random.rand(N, N) * 0.01
         v += np.random.rand(N, N) * 0.01
 
+        history = []
+
         print(f"Running Numerical Solver for {steps} steps...")
-        for _ in tqdm(range(steps)):
-            # Pure finite difference without dx division (since dx=1)
+        for i in tqdm(range(steps)):
             lap_u = (np.roll(u, 1, axis=0) + np.roll(u, -1, axis=0) +
                      np.roll(u, 1, axis=1) + np.roll(u, -1, axis=1) - 4 * u)
             lap_v = (np.roll(v, 1, axis=0) + np.roll(v, -1, axis=0) +
                      np.roll(v, 1, axis=1) + np.roll(v, -1, axis=1) - 4 * v)
 
             uvv = u * v * v
-            u += dt * (D1 * lap_u - uvv + Fr * (1 - u))
-            v += dt * (D2 * lap_v + uvv - (Fr + Kr) * v)
 
-        return u, v
+            # Record the PDE spatial residual (the exact same equation the PINN minimizes)
+            res1 = D1 * lap_u - uvv + Fr * (1 - u)
+            res2 = D2 * lap_v + uvv - (Fr + Kr) * v
+            loss = np.mean(res1 ** 2 + res2 ** 2)
+
+            if i % save_freq == 0:
+                history.append({"step": i, "u": u.copy(), "v": v.copy(), "loss": loss})
+
+            u += dt * res1
+            v += dt * res2
+
+        return history

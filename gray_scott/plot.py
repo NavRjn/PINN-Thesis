@@ -155,26 +155,48 @@ def save_figure(fig, name, run_dir, dpi=150):
     plt.close(fig)
 
 
-def plot_loss_curves(loss_over_iters, run_dir):
-    # Safely cast keys/values to lists to prevent Matplotlib 'dict_values' iterable errors
-    iters = list(loss_over_iters['obj'].keys())
+def plot_loss_curves(history, run_dir):
+    import matplotlib.pyplot as plt
+    from pathlib import Path
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(iters, list(loss_over_iters['obj'].values()), label='residual')
+    run_dir = Path(run_dir)
+    fig_dir = run_dir / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
 
-    if 'grad' in loss_over_iters and loss_over_iters['grad']:
-        ax.plot(iters, list(loss_over_iters['grad'].values()), label='gradient')
+    # Extract iterations from the main objective loss
+    iters = sorted(history["obj"].keys())
 
-    if 'div' in loss_over_iters and loss_over_iters['div']:
-        ax.plot(iters, list(loss_over_iters['div'].values()), label='diversity')
+    plt.figure(figsize=(8, 5))
 
-    ax.set_yscale("log")
-    ax.set_xlabel("Iterations")
-    ax.set_ylabel("Loss")
-    ax.grid(True, which="both", ls="-", alpha=0.2)
-    ax.legend()
+    # 1. Plot PDE / Objective Loss
+    obj_loss = [history["obj"][i] for i in iters]
+    plt.plot(iters, obj_loss, label="PDE Residual (obj)", color="black", linewidth=2)
 
-    save_figure(fig, "loss_curves", run_dir)
+    # 2. Plot Gradient Penalty (Absolute value + epsilon for log scale)
+    if "grad" in history and history["grad"]:
+        grad_loss = [abs(history["grad"][i]) + 1e-12 for i in iters]
+        plt.plot(iters, grad_loss, label="Gradient Penalty (|grad|)", color="blue", alpha=0.7)
+
+    # 3. Plot Diversity Loss (Absolute value + epsilon because it evaluates < 0)
+    if "div" in history and history["div"]:
+        div_loss = [abs(history["div"][i]) + 1e-12 for i in iters]
+        plt.plot(iters, div_loss, label="Diversity Loss (|div|)", color="red", alpha=0.7)
+
+    # 4. Plot Anchor Loss (To track how well the center seed is holding)
+    if "anchor" in history and history["anchor"]:
+        anchor_loss = [history["anchor"][i] + 1e-12 for i in iters]
+        print("anchor 0: ", anchor_loss[0])
+        plt.plot(iters, anchor_loss, label="Anchor Loss", color="green", alpha=0.7)
+
+    plt.yscale("log")
+    plt.xlabel("Iteration")
+    plt.ylabel("Loss Components (Absolute Magnitude)")
+    plt.title("Training Loss Breakdown")
+    plt.grid(True, which="both", ls="-", alpha=0.2)
+    plt.legend()
+
+    plt.savefig(fig_dir / "loss_curves.png", dpi=150, bbox_inches="tight")
+    plt.close()
 
 
 def format_ax(ax):
@@ -255,3 +277,97 @@ def plot_latent_histogram(z_history,  run_dir, bins=50):
     plt.legend()
     plt.savefig(run_dir/ "figures" / "z_histogram.png")
     plt.close()
+
+
+def plot_training_evolution(model, config, run_dir, device):
+    import plotly.graph_objects as go
+    from . import utils
+    import torch
+
+    # Find all intermediate checkpoints
+    ckpt_dir = run_dir / "checkpoints"
+    checkpoints = sorted(ckpt_dir.glob("model_*.pt"), key=lambda x: int(x.stem.split("_")[1]))
+    if not checkpoints:
+        print("[WARN] No intermediate checkpoints found.")
+        return
+
+    m_cfg = config.get("model", {})
+    bounds = config.get("physics", {}).get("bounds", [0, 1, 0, 1])
+    N = config.get("physics", {}).get("grid_N", 64)
+    x, X0, X1, dx0, dx1 = utils.get_domain_grid(bounds, N, N, device)
+
+    # Fix z at origin
+    z_zero = torch.zeros(1, m_cfg.get("nz", 1), device=device)
+    x_tp, z_tp = utils.tensor_product_xz(x, z_zero, device)
+
+    frames = []
+    epochs = []
+
+    for ckpt in checkpoints:
+        epoch = int(ckpt.stem.split("_")[1])
+        epochs.append(epoch)
+
+        model.load_state_dict(torch.load(ckpt, map_location=device))
+        model.eval()
+
+        with torch.no_grad():
+            Y = model(x_tp, z_tp)[..., 1].reshape(X0.shape).cpu().numpy()
+            # Calculate loss here if you want it on the slider!
+
+        frames.append(go.Frame(
+            data=[go.Heatmap(z=Y, colorscale="Viridis")],
+            name=str(epoch)
+        ))
+
+    fig = go.Figure(
+        data=frames[0].data,
+        layout=go.Layout(
+            title="PINN Learning Evolution at z=0",
+            width=600, height=600,
+            sliders=[{"currentvalue": {"prefix": "Epoch: "},
+                      "steps": [{"method": "animate", "label": str(e),
+                                 "args": [[str(e)], {"mode": "immediate", "frame": {"duration": 0}}]} for e in epochs]}]
+        ),
+        frames=frames
+    )
+
+    out_path = run_dir / "figures" / "training_evolution.html"
+    fig.write_html(str(out_path), auto_open=True)
+
+
+def plot_numerical_trajectory(history, run_dir):
+    import plotly.graph_objects as go
+
+    frames = []
+    steps = [h["step"] for h in history]
+    losses = [h["loss"] for h in history]
+
+    for h in history:
+        frames.append(go.Frame(
+            data=[go.Heatmap(z=h["v"], colorscale="inferno")],
+            name=str(h["step"]),
+            layout=go.Layout(annotations=[dict(
+                text=f"PDE Residual: {h['loss']:.2e}", x=0.02, y=0.98,
+                xref="paper", yref="paper", showarrow=False,
+                font=dict(size=14, color="white"), bgcolor="rgba(0,0,0,0.6)"
+            )])
+        ))
+
+    fig = go.Figure(
+        data=frames[0].data,
+        layout=go.Layout(
+            title="Numerical Solver Evolution (Species V)",
+            width=600, height=600,
+            sliders=[{
+                "currentvalue": {"prefix": "Time Step: "},
+                "steps": [{"method": "animate", "label": str(s),
+                           "args": [[str(s)], {"mode": "immediate", "frame": {"duration": 0}}]} for s in steps]
+            }]
+        ),
+        frames=frames
+    )
+
+    run_dir.mkdir(exist_ok=True, parents=True)
+    out_path = run_dir / "numerical_evolution.html"
+    fig.write_html(str(out_path), auto_open=True)
+    print(f"Saved numerical slider to {out_path}")
