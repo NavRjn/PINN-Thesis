@@ -61,6 +61,36 @@ class ProblemDefinition:
     def loss_fn(self, model, batch):
         x_f = batch["x_f"]
         y_f = batch["y_f"]
+
+        # Forward pass for domain
+        u_raw = model(x_f, y_f)
+
+        # ====== HARD CONSTRAINTS (ANSATZ) ======
+        # Since boundary is x=0, x=1, y=0, y=1, we multiply the output by a distance function.
+        # If x=0 or x=1 or y=0 or y=1, u strictly evaluates to 0.
+        u = x_f * (1 - x_f) * y_f * (1 - y_f) * u_raw
+        # =======================================
+
+        # Gradients
+        u_x = torch.autograd.grad(u, x_f, grad_outputs=torch.ones_like(x_f), create_graph=True)[0]
+        u_xx = torch.autograd.grad(u_x, x_f, grad_outputs=torch.ones_like(x_f), create_graph=True)[0]
+
+        u_y = torch.autograd.grad(u, y_f, grad_outputs=torch.ones_like(y_f), create_graph=True)[0]
+        u_yy = torch.autograd.grad(u_y, y_f, grad_outputs=torch.ones_like(y_f), create_graph=True)[0]
+
+        # PDE Residual
+        import numpy as np
+        pi = np.pi
+        res = 0.05 * (u_xx + u_yy) + u ** 2 - 2 * torch.sin(pi * x_f) * torch.sin(pi * y_f)
+
+        # Loss combination (Notice u_b is gone!)
+        loss = torch.mean(res ** 2)
+
+        return loss, {"obj": loss.item()}
+
+    """def loss_fn(self, model, batch):
+        x_f = batch["x_f"]
+        y_f = batch["y_f"]
         x_b = batch["x_b"]
         y_b = batch["y_b"]
 
@@ -84,4 +114,47 @@ class ProblemDefinition:
         # Loss combination
         loss = torch.mean(res ** 2) + torch.mean(u_b ** 2)
 
-        return loss, {"obj": loss.item()}
+        return loss, {"obj": loss.item()}"""
+
+    def solve_numerical(self, steps=5000, save_freq=100):
+        """
+        Parabolic relaxation solver for 2D PDE with exact Loss tracking.
+        """
+        import numpy as np
+
+        N = 50
+        x = np.linspace(0, 1, N)
+        y = np.linspace(0, 1, N)
+        X, Y = np.meshgrid(x, y)
+        dx = 1.0 / (N - 1)
+
+        # Source term: f(x,y) = 2*sin(pi*x)*sin(pi*y)
+        f = 2 * np.sin(np.pi * X) * np.sin(np.pi * Y)
+
+        u = np.zeros((N, N))
+        D = 0.05
+        dt = (dx ** 2) / (4 * D) * 0.8
+
+        history = []
+
+        print(f"Running numerical relaxation for {steps} steps...")
+        for i in range(steps):
+            u_xx = (u[2:, 1:-1] - 2 * u[1:-1, 1:-1] + u[:-2, 1:-1]) / dx ** 2
+            u_yy = (u[1:-1, 2:] - 2 * u[1:-1, 1:-1] + u[1:-1, :-2]) / dx ** 2
+
+            # 1. Create a full grid to hold the residual (boundaries remain 0)
+            full_res = np.zeros((N, N))
+
+            # 2. Calculate interior residual: D * Laplacian(u) + u^2 - f
+            full_res[1:-1, 1:-1] = D * (u_xx + u_yy) + u[1:-1, 1:-1] ** 2 - f[1:-1, 1:-1]
+
+            # 3. Exact Loss calculation (matches the PINN's torch.mean(res**2))
+            exact_loss = np.mean(full_res ** 2)
+
+            if i % save_freq == 0:
+                history.append({"step": i, "u": u.copy(), "loss": exact_loss})
+                print(f"Step {i:4d} | Exact PDE Loss (MSE): {exact_loss:.4e}")
+
+            u[1:-1, 1:-1] += dt * full_res[1:-1, 1:-1]
+
+        return history

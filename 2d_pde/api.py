@@ -26,8 +26,10 @@ class API(BaseProblemAPI):
 
         model_cfg = config.get("model", {})
         model = models.PNN2D(
+            nx=model_cfg.get("nx", 1),
+            ny=model_cfg.get("ny", 1),
             units=model_cfg.get("units", 50),
-            n=model_cfg.get("ensemble_size", 500),
+            n=model_cfg.get("n", 10),
             std=model_cfg.get("std", 5)
         ).to(device)
 
@@ -72,12 +74,15 @@ class API(BaseProblemAPI):
         import numpy as np
         import torch
         import matplotlib.pyplot as plt
+        import plotly.graph_objects as go
 
         run_dir = Path(run_dir)
         fig_dir = run_dir / "figures"
         fig_dir.mkdir(parents=True, exist_ok=True)
 
         ckpt_path = run_dir / "checkpoints" / "final.pt"
+        if not ckpt_path.exists():
+            ckpt_path = run_dir / "checkpoints" / "best.pt"
         if not ckpt_path.exists():
             print("[ERROR] Checkpoint not found.")
             return
@@ -86,8 +91,12 @@ class API(BaseProblemAPI):
         # Initialize model
         # -------------------------------
         model_cfg = config.get("model", {})
-        n = model_cfg.get("ensemble_size", 500)
+        # Default to 10 if keys mismatch to prevent OOM
+        n = model_cfg.get("n", model_cfg.get("ensemble_size", 10))
+
         model = models.PNN2D(
+            nx=model_cfg.get("nx", 1),
+            ny=model_cfg.get("ny", 1),
             units=model_cfg.get("units", 50),
             n=n,
             std=model_cfg.get("std", 5)
@@ -98,9 +107,9 @@ class API(BaseProblemAPI):
         # -------------------------------
         # Create 2D evaluation grid
         # -------------------------------
-        nx, ny = 100, 50  # grid resolution
-        x_test = np.linspace(0, 1, nx)
-        y_test = np.linspace(0, 1, ny)
+        nx_res, ny_res = 100, 50  # grid resolution
+        x_test = np.linspace(0, 1, nx_res)
+        y_test = np.linspace(0, 1, ny_res)
         X, Y = np.meshgrid(x_test, y_test)
 
         # Flatten the grid for the model
@@ -111,20 +120,25 @@ class API(BaseProblemAPI):
         y_pred = torch.tensor(np.tile(Y_flat[None, :, :], [n, 1, 1]), dtype=torch.float32).to(device)
 
         # -------------------------------
-        # Predict ensemble outputs
+        # Predict ensemble outputs & Apply Ansatz
         # -------------------------------
         with torch.no_grad():
-            u_pred = model(x_pred, y_pred).cpu().numpy()  # [n, ny*nx, 1]
-            u_pred = u_pred.squeeze(-1)  # [n, ny*nx]
-            u_pred = u_pred.reshape(n, ny, nx)  # [n, ny, nx]
+            u_raw = model(x_pred, y_pred)  # [n, ny*nx, 1]
+
+            # Hard boundary condition matching problem.py math
+            ansatz = x_pred * (1 - x_pred) * y_pred * (1 - y_pred)
+            u_constrained = u_raw * ansatz
+
+            u_pred = u_constrained.squeeze(-1).cpu().numpy()  # [n, ny*nx]
+            u_pred = u_pred.reshape(n, ny_res, nx_res)  # [n, ny, nx]
 
         # -------------------------------
-        # Plot 1D slice at y=0.5
+        # Plot 1D slice at y=0.5 (Matplotlib)
         # -------------------------------
-        y_slice_idx = ny // 2  # closest to y=0.5
+        y_slice_idx = ny_res // 2  # closest to y=0.5
         plt.figure(figsize=(8, 5))
         for j in range(n):
-            plt.plot(x_test, u_pred[j, y_slice_idx, :], "--", alpha=0.1)
+            plt.plot(x_test, u_pred[j, y_slice_idx, :], "--", alpha=0.3)
         mean_slice = u_pred[:, y_slice_idx, :].mean(axis=0)
         plt.plot(x_test, mean_slice, "r-", label="Mean Prediction")
         plt.xlabel("$x$")
@@ -136,7 +150,7 @@ class API(BaseProblemAPI):
         plt.close()
 
         # -------------------------------
-        # Plot 2D heatmap: mean prediction
+        # Plot 2D heatmap: mean prediction (Matplotlib)
         # -------------------------------
         mean_u = u_pred.mean(axis=0)  # [ny, nx]
         plt.figure(figsize=(6, 5))
@@ -149,7 +163,7 @@ class API(BaseProblemAPI):
         plt.close()
 
         # -------------------------------
-        # Plot 2D heatmap: std / uncertainty
+        # Plot 2D heatmap: std / uncertainty (Matplotlib)
         # -------------------------------
         std_u = u_pred.std(axis=0)  # [ny, nx]
         plt.figure(figsize=(6, 5))
@@ -161,5 +175,43 @@ class API(BaseProblemAPI):
         plt.savefig(fig_dir / "heatmap_std.png", dpi=150)
         plt.close()
 
-        print(f"Visualizations saved to {fig_dir / 'ensemble_slice.png'}, "
-              f"{fig_dir / 'heatmap_mean.png'}, and {fig_dir / 'heatmap_std.png'}")
+        # -------------------------------
+        # Create Interactive Figure Slider (Plotly)
+        # -------------------------------
+        frames = []
+        for i in range(n):
+            frames.append(go.Frame(
+                data=[go.Heatmap(z=u_pred[i], x=x_test, y=y_test, colorscale="Viridis")],
+                name=f"Model {i}"
+            ))
+
+        fig_slider = go.Figure(
+            data=frames[0].data,
+            layout=go.Layout(
+                title="2D PDE Ensemble Predictions (Ansatz Constrained)",
+                width=650, height=600,
+                xaxis=dict(title="x"),
+                yaxis=dict(title="y", scaleanchor="x", scaleratio=1),
+                template="plotly_white",
+                sliders=[{
+                    "currentvalue": {"prefix": "Ensemble Member: "},
+                    "steps": [
+                        {
+                            "method": "animate",
+                            "label": f"{i}",
+                            "args": [[f"Model {i}"], {"mode": "immediate", "frame": {"duration": 0, "redraw": True}}]
+                        } for i in range(n)
+                    ]
+                }]
+            ),
+            frames=frames
+        )
+
+        html_out = fig_dir / "ensemble_predictions.html"
+        fig_slider.write_html(str(html_out), auto_open=False)
+
+        print(f"📊 Visualizations compiled successfully:")
+        print(f"   └─ Static: {fig_dir / 'ensemble_slice.png'}")
+        print(f"   └─ Static Mean Field: {fig_dir / 'heatmap_mean.png'}")
+        print(f"   └─ Static Variance Field: {fig_dir / 'heatmap_std.png'}")
+        print(f"   └─ Interactive Matrix Slider: {html_out}")
