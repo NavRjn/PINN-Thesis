@@ -29,7 +29,7 @@ class API(BaseProblemAPI):
             nx=model_cfg.get("nx", 1),
             ny=model_cfg.get("ny", 1),
             units=model_cfg.get("units", 50),
-            n=model_cfg.get("n", 10),
+            n=model_cfg.get("ensemble_size", 10),
             std=model_cfg.get("std", 5)
         ).to(device)
 
@@ -63,7 +63,7 @@ class API(BaseProblemAPI):
         nx, ny = c.get("nx", 1), c.get("ny", 1)
         return self.model_map[c.get("name", "PNN2D")](nx, ny,
             units=c.get("units", 50),
-            layers=c.get("n", 100),
+            layers=c.get("ensemble_size", 100),
             std=c.get("std", 1)
         )
 
@@ -92,7 +92,7 @@ class API(BaseProblemAPI):
         # -------------------------------
         model_cfg = config.get("model", {})
         # Default to 10 if keys mismatch to prevent OOM
-        n = model_cfg.get("n", model_cfg.get("n", 10))
+        n = model_cfg.get("ensemble_size", 10)
 
         model = models.PNN2D(
             nx=model_cfg.get("nx", 1),

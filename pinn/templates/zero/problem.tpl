@@ -21,3 +21,7 @@ class ProblemDefinition:
         target = x  # identity task
         loss = ((y - target) ** 2).mean()
         return loss, {"obj": loss.item(), "mse": loss.item()}
+
+    def solve_numerical(self, steps=1):
+        # For this simple problem, the numerical solution is just the identity function
+        return lambda x: x

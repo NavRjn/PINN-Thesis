@@ -3,7 +3,6 @@ problem: "2d_pde" # Folder name for your api.py
 model:
   name: "PNN2D"                # Options: PNN, SIREN, FFN, etc.
   units: 50
-  n: 10
   ensemble_size: 10
   std: 1
   nz: 1                        # Number of latent/stochastic inputs
