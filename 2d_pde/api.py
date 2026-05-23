@@ -92,7 +92,7 @@ class API(BaseProblemAPI):
         # -------------------------------
         model_cfg = config.get("model", {})
         # Default to 10 if keys mismatch to prevent OOM
-        n = model_cfg.get("n", model_cfg.get("ensemble_size", 10))
+        n = model_cfg.get("n", model_cfg.get("n", 10))
 
         model = models.PNN2D(
             nx=model_cfg.get("nx", 1),
@@ -208,7 +208,7 @@ class API(BaseProblemAPI):
         )
 
         html_out = fig_dir / "ensemble_predictions.html"
-        fig_slider.write_html(str(html_out), auto_open=False)
+        fig_slider.write_html(str(html_out), auto_open=True)
 
         print(f"📊 Visualizations compiled successfully:")
         print(f"   └─ Static: {fig_dir / 'ensemble_slice.png'}")
