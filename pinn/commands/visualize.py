@@ -51,7 +51,7 @@ def get_latest_run(problem: str):
     if not base.exists():
         raise ValueError(f"No outputs found for problem: {problem}")
 
-    runs = sorted(base.glob("*"))
+    runs = sorted(base.glob("20*"))
     if not runs:
         raise ValueError(f"No runs found for problem: {problem}")
 

@@ -2,9 +2,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import torch
-
-import numpy as np
 
 import plotly.graph_objects as go
 import numpy as np
@@ -371,3 +368,106 @@ def plot_numerical_trajectory(history, run_dir):
     out_path = run_dir / "numerical_evolution.html"
     fig.write_html(str(out_path), auto_open=True)
     print(f"Saved numerical slider to {out_path}")
+
+import torch
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+def analyze_active_subspace_safe(model, config, device, n_samples=100):
+    """
+    Memory-optimized Active Subspace computation using a stochastic gradient trick.
+    Safe for 6GB VRAM cards.
+    """
+    model.eval()
+
+    # 1. Setup spatial grid (Keep it 32x32)
+    N = 32
+    x = torch.linspace(0, 1, N, device=device)
+    y = torch.linspace(0, 1, N, device=device)
+    X, Y = torch.meshgrid(x, y, indexing="ij")
+    xy_coords = torch.cat([X.reshape(-1, 1), Y.reshape(-1, 1)], dim=1)  # [1024, 2]
+    num_pixels = xy_coords.shape[0]
+
+    nz = config.get("model", {}).get("nz", 8)
+    sigma = config.get("training", {}).get("sigma", 1.0)
+
+    # 2. Initialize Covariance Matrix on CPU to preserve VRAM
+    C = np.zeros((nz, nz))
+    z_samples = torch.randn(n_samples, nz, device=device) * sigma
+
+    print(f"📊 Computing Memory-Optimized Jacobians via Stochastic Approximation...")
+
+    for i in range(n_samples):
+        z = z_samples[i].clone().detach().requires_grad_(True)
+
+        # Expand z to match coordinates space
+        z_expanded = z.unsqueeze(0).expand(num_pixels, -1)
+
+        # Forward pass
+        out = model(xy_coords, z_expanded)
+        v_species = out[..., 1].squeeze()  # [1024]
+
+        # --- STOCHASTIC RADEMACHER PROJECTION ---
+        # Generate random signs (+1 or -1)
+        v = torch.randint(0, 2, (num_pixels,), device=device).float() * 2 - 1
+
+        # Projection (Scalar inner product)
+        projected_output = torch.sum(v_species * v)
+
+        # Single backward pass (Highly memory efficient)
+        grad_z = torch.autograd.grad(
+            projected_output, z,
+            retain_graph=False, create_graph=False
+        )[0]
+
+        # Outer product accumulation on CPU
+        grad_z_np = grad_z.cpu().numpy().reshape(-1, 1)
+        C += np.dot(grad_z_np, grad_z_np.T)
+
+        # Explicit VRAM flushing
+        del out, v_species, projected_output, grad_z
+        if i % 10 == 0:
+            torch.cuda.empty_cache()
+
+    # Normalize Covariance Matrix
+    C = C / n_samples
+
+    # 3. Eigendecomposition (Done on CPU)
+    eigenvalues, eigenvectors = np.linalg.eigh(C)
+
+    # Sort descending
+    idx = np.argsort(eigenvalues)[::-1]
+    eigenvalues = eigenvalues[idx]
+    eigenvectors = eigenvectors[:, idx]
+
+    # 4. Generate Explained Variance Metrics
+    explained_variance = eigenvalues / np.sum(eigenvalues)
+    cumulative_variance = np.cumsum(explained_variance)
+
+    # Plot
+    plt.figure(figsize=(8, 5))
+    plt.bar(range(1, nz + 1), explained_variance, alpha=0.7, color="teal", label='Individual Component')
+    plt.plot(range(1, nz + 1), cumulative_variance, marker='o', color='crimson', label='Cumulative Variance')
+    plt.axhline(y=0.95, color='black', linestyle='--', alpha=0.6, label='95% Information Threshold')
+
+    plt.xlabel("Ranked Principal Latent Vectors")
+    plt.ylabel("Variance Accounted For")
+    plt.title("Active Subspace Mapping (Stochastic Jacobian)")
+    plt.legend(loc="lower right")
+    plt.grid(True, alpha=0.2)
+    plt.tight_layout()
+    plt.savefig("active_subspace_variance_optimized.png", dpi=150)
+    plt.close()
+
+    print("\n✅ Execution Finished successfully without OOM.")
+    print(f"Top 3 Active Directions Contribution: {explained_variance[:3] * 100}%")
+    print(f"95% Variance cut-off reached at component index: {np.argmax(cumulative_variance >= 0.95) + 1}")
+
+    # 1. Which ORIGINAL dimensions are most sensitive overall? (Diagonal of C)
+    print(f"\nSensitivity of original dimensions 0-{nz - 1}: {np.diag(C).round(4)}")
+
+    # 2. Which ORIGINAL dimensions make up the #1 most powerful Principal Component?
+    print(f"Weights of original dimensions in the Top Component: {np.abs(eigenvectors[:, 0]).round(4)}")
+
+    return eigenvalues, eigenvectors

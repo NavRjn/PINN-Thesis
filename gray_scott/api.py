@@ -6,7 +6,7 @@ from core.BaseProblemAPI import BaseProblemAPI
 from .models import init_model
 from . import utils
 from .plot import plot_loss_curves, plot_batch_fields_fd, plot_resolution_convergence, plot_latent_histogram, \
-    plot_training_evolution
+    plot_training_evolution, analyze_active_subspace_safe
 from .problem import ProblemDefinition
 
 
@@ -157,5 +157,9 @@ class API(BaseProblemAPI):
         # Manifold Visualization
         plot_pattern_manifold(model, config, device, run_dir, n_samples=300)
 
+        analyze_active_subspace_safe(model, config, device, n_samples=100)
+
         # Evolution:
         plot_training_evolution(model, config, run_dir, device)
+
+
