@@ -276,31 +276,45 @@ def unpack(problem: str = typer.Argument("all", help="Problem name to extract, o
     from pathlib import Path
     import core
 
-    # Find the execution environment package base path
+    # 1. Locate where pip deployed the files in site-packages
+    # core.__file__ points to site-packages/core/__init__.py
+    # Moving up two levels takes us directly to the site-packages root directory
     base_installed_path = Path(core.__file__).parent.parent
     local_cwd = Path.cwd()
 
     problems_to_copy = ["1d_bratu", "2d_pde", "gray_scott"]
 
-    # 1. Extract Global Config files
+    # 2. Extract Global Config files
     config_src = base_installed_path / "configs"
     if config_src.exists():
         config_dest = local_cwd / "configs"
         shutil.copytree(config_src, config_dest, dirs_exist_ok=True)
-        console.print("[green]✔ Config profiles extracted successfully.[/green]")
+        print("✔ Config profiles extracted successfully.")
+    else:
+        print(f"[DEBUG] Looked for configs at {config_src} but it wasn't there.")
 
-    # 2. Extract Specific or All Problems
+    # 3. Handle specific problem filtering
     if problem != "all":
         if problem not in problems_to_copy:
-            console.print(f"[red]Error: '{problem}' is not an internal core problem.[/red]")
+            print(f"Error: '{problem}' is not an internal core problem.")
             raise typer.Exit(1)
         problems_to_copy = [problem]
 
+    # 4. Loop and copy files over to the current workspace
+    copied_any = False
     for p in problems_to_copy:
         src = base_installed_path / p
         if src.exists():
             shutil.copytree(src, local_cwd / p, dirs_exist_ok=True)
-            console.print(f"[green]✔ Problem asset '{p}' extracted to local project root.[/green]")
+            print(f"✔ Problem asset '{p}' extracted to local project root.")
+            copied_any = True
+        else:
+            print(f"[DEBUG] Looked for problem folder at {src} but it wasn't there.")
+
+    if not copied_any and not config_src.exists():
+        print("\n[ERROR] Source files could not be found in the package installation.")
+        print(
+            "Fallback tip: Run `python -c 'import core; print(core.__file__)'` in Colab to see where your path points.")
 
 if __name__ == "__main__":
     app()
