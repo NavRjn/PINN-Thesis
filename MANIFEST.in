@@ -1,0 +1,5 @@
+recursive-include configs *.yaml
+recursive-include 1d_bratu *.py *.yaml *.md
+recursive-include 2d_pde *.py *.yaml *.md
+recursive-include gray_scott *.py *.yaml *.md
+global-include *.tpl *.yaml *.md

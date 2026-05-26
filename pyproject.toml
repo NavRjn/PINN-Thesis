@@ -37,4 +37,3 @@ packages = [
 
 [tool.setuptools.package-data]
 "*" = ["*.tpl", "*.yaml", "*.md"]
-"pinn" = ["../configs/*.yaml"]
