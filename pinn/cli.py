@@ -265,5 +265,42 @@ def solve(config_file: str = typer.Argument(..., help="Config file for parameter
     # console.print(f"[green]Saved Ground Truth to {out_path}[/green]")
     plot_trajectory(history, Path("outputs") / problem_name / f"gt_{name}")
 
+
+@app.command()
+def unpack(problem: str = typer.Argument("all", help="Problem name to extract, or 'all'")):
+    """
+    Safely unpack and expose built-in benchmark assets and configs to the local environment.
+    """
+    import shutil
+    import sys
+    from pathlib import Path
+    import core
+
+    # Find the execution environment package base path
+    base_installed_path = Path(core.__file__).parent.parent
+    local_cwd = Path.cwd()
+
+    problems_to_copy = ["1d_bratu", "2d_pde", "gray_scott"]
+
+    # 1. Extract Global Config files
+    config_src = base_installed_path / "configs"
+    if config_src.exists():
+        config_dest = local_cwd / "configs"
+        shutil.copytree(config_src, config_dest, dirs_exist_ok=True)
+        console.print("[green]✔ Config profiles extracted successfully.[/green]")
+
+    # 2. Extract Specific or All Problems
+    if problem != "all":
+        if problem not in problems_to_copy:
+            console.print(f"[red]Error: '{problem}' is not an internal core problem.[/red]")
+            raise typer.Exit(1)
+        problems_to_copy = [problem]
+
+    for p in problems_to_copy:
+        src = base_installed_path / p
+        if src.exists():
+            shutil.copytree(src, local_cwd / p, dirs_exist_ok=True)
+            console.print(f"[green]✔ Problem asset '{p}' extracted to local project root.[/green]")
+
 if __name__ == "__main__":
     app()

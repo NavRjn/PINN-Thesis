@@ -27,8 +27,14 @@ pinn = "pinn.cli:app"
 packages = [
     "pinn",
     "pinn.commands",
+    "pinn.templates",
+    "pinn.templates.zero",
     "core",
+    "1d_bratu",
+    "2d_pde",
+    "gray_scott",
 ]
 
 [tool.setuptools.package-data]
-"pinn.templates.zero" = ["*.tpl", "*.yaml", "*.md"]
+"*" = ["*.tpl", "*.yaml", "*.md"]
+"pinn" = ["../configs/*.yaml"]
