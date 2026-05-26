@@ -24,16 +24,8 @@ pinn = "pinn.cli:app"
 # ---------------------------------------------------
 
 [tool.setuptools]
-packages = [
-    "pinn",
-    "pinn.commands",
-    "pinn.templates",
-    "pinn.templates.zero",
-    "core",
-    "1d_bratu",
-    "2d_pde",
-    "gray_scott",
-]
+# Use the find directive instead of listing them manually
+packages = { find = { include = ["pinn*", "core*"] } }
 
 [tool.setuptools.package-data]
 "*" = ["*.tpl", "*.yaml", "*.md"]
