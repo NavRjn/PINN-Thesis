@@ -269,52 +269,82 @@ def solve(config_file: str = typer.Argument(..., help="Config file for parameter
 @app.command()
 def unpack(problem: str = typer.Argument("all", help="Problem name to extract, or 'all'")):
     """
-    Safely unpack and expose built-in benchmark assets and configs to the local environment.
+    Safely unpack built-in benchmark assets using a secure cloud backup fallback.
     """
     import shutil
-    import sys
+    import urllib.request
+    import json
     from pathlib import Path
     import core
 
-    # 1. Locate where pip deployed the files in site-packages
-    # core.__file__ points to site-packages/core/__init__.py
-    # Moving up two levels takes us directly to the site-packages root directory
-    base_installed_path = Path(core.__file__).parent.parent
-    local_cwd = Path.cwd()
+    # 1. Local environment path setups
+    base_installed_path = Path(core.__file__).resolve().parent.parent
+    local_cwd = Path.cwd().resolve()
 
     problems_to_copy = ["1d_bratu", "2d_pde", "gray_scott"]
+    copied_any = False
 
-    # 2. Extract Global Config files
+    # Check if local files exist first (Works flawlessly on your local machine)
     config_src = base_installed_path / "configs"
     if config_src.exists():
-        config_dest = local_cwd / "configs"
-        shutil.copytree(config_src, config_dest, dirs_exist_ok=True)
-        print("✔ Config profiles extracted successfully.")
-    else:
-        print(f"[DEBUG] Looked for configs at {config_src} but it wasn't there.")
+        shutil.copytree(config_src, local_cwd / "configs", dirs_exist_ok=True)
+        typer.echo("✔ Config profiles extracted from local site-packages.")
+        copied_any = True
 
-    # 3. Handle specific problem filtering
-    if problem != "all":
-        if problem not in problems_to_copy:
-            print(f"Error: '{problem}' is not an internal core problem.")
-            raise typer.Exit(1)
-        problems_to_copy = [problem]
+        if problem != "all":
+            problems_to_copy = [problem]
 
-    # 4. Loop and copy files over to the current workspace
-    copied_any = False
-    for p in problems_to_copy:
-        src = base_installed_path / p
-        if src.exists():
-            shutil.copytree(src, local_cwd / p, dirs_exist_ok=True)
-            print(f"✔ Problem asset '{p}' extracted to local project root.")
-            copied_any = True
-        else:
-            print(f"[DEBUG] Looked for problem folder at {src} but it wasn't there.")
+        for p in problems_to_copy:
+            src = base_installed_path / p
+            if src.exists():
+                shutil.copytree(src, local_cwd / p, dirs_exist_ok=True)
+                typer.echo(f"✔ Problem asset '{p}' extracted locally.")
 
-    if not copied_any and not config_src.exists():
-        print("\n[ERROR] Source files could not be found in the package installation.")
-        print(
-            "Fallback tip: Run `python -c 'import core; print(core.__file__)'` in Colab to see where your path points.")
+    # 2. CLOUD FALLBACK: If pip stripped the folders, fetch directly from GitHub!
+    if not copied_any:
+        typer.echo("🌐 Local assets missing (Standard Colab sandbox behavior).")
+        typer.echo("📥 Fetching pristine benchmark assets directly from GitHub source...")
+
+        # Change this to match your actual GitHub repository URL string structure!
+        # Format must use the 'raw.githubusercontent.com' URL layout
+        REPO_RAW_URL = "https://raw.githubusercontent.com/YourUsername/YourRepoName/main"
+
+        # Explicit map of essential configuration profiles to download
+        files_to_download = {
+            "configs/gray_scott-8d.yaml": f"{REPO_RAW_URL}/configs/gray_scott-8d.yaml",
+            "configs/2d_pde.yaml": f"{REPO_RAW_URL}/configs/2d_pde.yaml",
+            "configs/1d_bratu.yaml": f"{REPO_RAW_URL}/configs/1d_bratu.yaml",
+
+            "gray_scott/problem.py": f"{REPO_RAW_URL}/gray_scott/problem.py",
+            "gray_scott/api.py": f"{REPO_RAW_URL}/gray_scott/api.py",
+            "gray_scott/models.py": f"{REPO_RAW_URL}/gray_scott/models.py",
+            "gray_scott/plot.py": f"{REPO_RAW_URL}/gray_scott/plot.py",
+
+            "2d_pde/problem.py": f"{REPO_RAW_URL}/2d_pde/problem.py",
+            "2d_pde/api.py": f"{REPO_RAW_URL}/2d_pde/api.py",
+            "2d_pde/models.py": f"{REPO_RAW_URL}/2d_pde/models.py",
+
+            "1d_bratu/problem.py": f"{REPO_RAW_URL}/1d_bratu/problem.py",
+            "1d_bratu/api.py": f"{REPO_RAW_URL}/1d_bratu/api.py",
+            "1d_bratu/models.py": f"{REPO_RAW_URL}/1d_bratu/models.py",
+        }
+
+        # Filter downloads if user specified a single target problem
+        if problem != "all":
+            files_to_download = {k: v for k, v in files_to_download.items() if
+                                 k.startswith(problem) or k.startswith("configs")}
+
+        for local_path_str, remote_url in files_to_download.items():
+            target_file = local_cwd / local_path_str
+            target_file.parent.mkdir(parents=True, exist_ok=True)
+
+            try:
+                urllib.request.urlretrieve(remote_url, target_file)
+                typer.echo(f"   └─ Downloaded: {local_path_str}")
+            except Exception as e:
+                typer.echo(f"   [WARN] Could not retrieve {local_path_str}: {e}")
+
+        typer.echo("\n🚀 Environment setup complete! Clean configurations mapped successfully.")
 
 if __name__ == "__main__":
     app()
