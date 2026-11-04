@@ -1,0 +1,3423 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "9ffda448963ab9d731bf00d263d322bf2a961148",
+  "generatedAt": "2026-11-04T03:36:25.261Z",
+  "files": {
+    ".ua/config.json": {
+      "filePath": ".ua/config.json",
+      "contentHash": "4b66f98f8a815dfeb2d3a29eeb73418e07c40ed020a1498c07e908b2254f0c8c",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "1d_bratu/README.md": {
+      "filePath": "1d_bratu/README.md",
+      "contentHash": "22d81c0d289c68dae73ca791d94b4930b982d0d4ca0a6a3f5774a9882b0bc964",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 42,
+      "hasStructuralAnalysis": false
+    },
+    "1d_bratu/__init__.py": {
+      "filePath": "1d_bratu/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "1d_bratu/api.py": {
+      "filePath": "1d_bratu/api.py",
+      "contentHash": "3f91b4f4320beff511b1ade592f9a7c438c7af795de9ec642b1638b9cf3b304d",
+      "functions": [],
+      "classes": [
+        {
+          "name": "API",
+          "methods": [
+            "__init__",
+            "setup_problem",
+            "post_process",
+            "_build_model",
+            "_build_optimizer",
+            "post_process_visualize"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 338
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "scipy.io",
+          "specifiers": [
+            "sio"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        },
+        {
+          "source": "plotly.graph_objects",
+          "specifiers": [
+            "go"
+          ]
+        },
+        {
+          "source": "tqdm",
+          "specifiers": [
+            "tqdm"
+          ]
+        },
+        {
+          "source": "core.BaseProblemAPI",
+          "specifiers": [
+            "BaseProblemAPI"
+          ]
+        },
+        {
+          "source": ".problem",
+          "specifiers": [
+            "ProblemDefinition"
+          ]
+        },
+        {
+          "source": ".utils",
+          "specifiers": [
+            "plot_latent_histogram"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "models"
+          ]
+        }
+      ],
+      "exports": [
+        "API"
+      ],
+      "totalLines": 357,
+      "hasStructuralAnalysis": true
+    },
+    "1d_bratu/models.py": {
+      "filePath": "1d_bratu/models.py",
+      "contentHash": "6c3d4d85c7a4f7c931e06f36abf2aad2494db6e92239b9121a41c7a7f8168003",
+      "functions": [],
+      "classes": [
+        {
+          "name": "PNN",
+          "methods": [
+            "__init__",
+            "initialize",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 68
+        },
+        {
+          "name": "MHNN",
+          "methods": [
+            "__init__",
+            "initialize",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 63
+        },
+        {
+          "name": "PNN2",
+          "methods": [
+            "__init__",
+            "initialize",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 57
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "core.models",
+          "specifiers": [
+            "Module"
+          ]
+        },
+        {
+          "source": "torch.nn.functional",
+          "specifiers": [
+            "F"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "utils"
+          ]
+        }
+      ],
+      "exports": [
+        "PNN",
+        "MHNN",
+        "PNN2"
+      ],
+      "totalLines": 203,
+      "hasStructuralAnalysis": true
+    },
+    "1d_bratu/problem.py": {
+      "filePath": "1d_bratu/problem.py",
+      "contentHash": "b75c2c1fabe5e0474348ae59c62f428b846f6bba39d7a665653944a6be80a157",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ProblemDefinition",
+          "methods": [
+            "__init__",
+            "build_model",
+            "build_optimizer",
+            "grid_sampler",
+            "loss_fn"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 78
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "models"
+          ]
+        }
+      ],
+      "exports": [
+        "ProblemDefinition"
+      ],
+      "totalLines": 85,
+      "hasStructuralAnalysis": true
+    },
+    "1d_bratu/utils.py": {
+      "filePath": "1d_bratu/utils.py",
+      "contentHash": "060672d450830aba805f0f2ed2a2afd76de36ae0252c05956804496dc0998aa8",
+      "functions": [
+        {
+          "name": "loss_function",
+          "params": [
+            "model",
+            "x",
+            "y",
+            "noise",
+            "std"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "flatten",
+          "params": [
+            "var_list"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "unflatten",
+          "params": [
+            "vs",
+            "shapes"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "plot_latent_histogram",
+          "params": [
+            "z_history",
+            "run_dir",
+            "bins"
+          ],
+          "exported": true,
+          "lineCount": 17
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "torch.nn.functional",
+          "specifiers": [
+            "F"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        }
+      ],
+      "exports": [
+        "loss_function",
+        "flatten",
+        "unflatten",
+        "plot_latent_histogram"
+      ],
+      "totalLines": 69,
+      "hasStructuralAnalysis": true
+    },
+    "2d_pde/README.md": {
+      "filePath": "2d_pde/README.md",
+      "contentHash": "80e11e9c42c9da47b6eb766c88b9425245e04d14929abb20b287d2178a16288d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": false
+    },
+    "2d_pde/__init__.py": {
+      "filePath": "2d_pde/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "2d_pde/api.py": {
+      "filePath": "2d_pde/api.py",
+      "contentHash": "00ab88a358c012eb9804e45ccb1d823c9d4bc64886192ff60697f6eba5190b6e",
+      "functions": [],
+      "classes": [
+        {
+          "name": "API",
+          "methods": [
+            "__init__",
+            "setup_problem",
+            "post_process",
+            "_build_model",
+            "post_process_visualize"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 205
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        },
+        {
+          "source": "core.BaseProblemAPI",
+          "specifiers": [
+            "BaseProblemAPI"
+          ]
+        },
+        {
+          "source": ".problem",
+          "specifiers": [
+            "ProblemDefinition"
+          ]
+        },
+        {
+          "source": ".plot",
+          "specifiers": [
+            "plot_loss_curves"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "models"
+          ]
+        }
+      ],
+      "exports": [
+        "API"
+      ],
+      "totalLines": 217,
+      "hasStructuralAnalysis": true
+    },
+    "2d_pde/models.py": {
+      "filePath": "2d_pde/models.py",
+      "contentHash": "d83e193bf4adfc64082bec99a4f8777d267f49b64857c0e075698eb88caf8aaf",
+      "functions": [],
+      "classes": [
+        {
+          "name": "PNN",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "PNN2D",
+          "methods": [
+            "__init__",
+            "initialize",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 39
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "core.models",
+          "specifiers": [
+            "Module"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "utils"
+          ]
+        }
+      ],
+      "exports": [
+        "PNN",
+        "PNN2D"
+      ],
+      "totalLines": 57,
+      "hasStructuralAnalysis": true
+    },
+    "2d_pde/plot.py": {
+      "filePath": "2d_pde/plot.py",
+      "contentHash": "18d19c66ea887d73d16a7703eb7d491650504fd1ff2a73d15630561b7b39955c",
+      "functions": [
+        {
+          "name": "plot_loss_curves",
+          "params": [
+            "history",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "plot_numerical_trajectory",
+          "params": [
+            "history",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 36
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        }
+      ],
+      "exports": [
+        "plot_loss_curves",
+        "plot_numerical_trajectory"
+      ],
+      "totalLines": 56,
+      "hasStructuralAnalysis": true
+    },
+    "2d_pde/problem.py": {
+      "filePath": "2d_pde/problem.py",
+      "contentHash": "ff20e9817a0a34c86ec0685f4d033d57946a50a1e8ccf3d364da15660b7e762a",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ProblemDefinition",
+          "methods": [
+            "__init__",
+            "grid_sampler",
+            "loss_fn",
+            "solve_numerical"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 156
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        }
+      ],
+      "exports": [
+        "ProblemDefinition"
+      ],
+      "totalLines": 160,
+      "hasStructuralAnalysis": true
+    },
+    "2d_pde/utils.py": {
+      "filePath": "2d_pde/utils.py",
+      "contentHash": "183f57dd332241dbcf7061dd3bc2e435db16eb1fa5b152cd92134c2f32e6d21c",
+      "functions": [
+        {
+          "name": "loss_function",
+          "params": [
+            "model",
+            "x",
+            "y",
+            "noise",
+            "std"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "flatten",
+          "params": [
+            "var_list"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "unflatten",
+          "params": [
+            "vs",
+            "shapes"
+          ],
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        }
+      ],
+      "exports": [
+        "loss_function",
+        "flatten",
+        "unflatten"
+      ],
+      "totalLines": 31,
+      "hasStructuralAnalysis": true
+    },
+    "API_GUIDE.md": {
+      "filePath": "API_GUIDE.md",
+      "contentHash": "0b1fa55021bcd91444ca996b9afa7e130c7d3541a46a36c64bd41b655b013530",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 43,
+      "hasStructuralAnalysis": false
+    },
+    "MANIFEST.in": {
+      "filePath": "MANIFEST.in",
+      "contentHash": "980707f1f61af8253135c49d0296038709c68033059c0be7b81534ed765176fc",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 5,
+      "hasStructuralAnalysis": false
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "8878e043be7db4e99e4ed71f0eaefe364c4aac3b4d081c7f811eaeec68f24594",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 187,
+      "hasStructuralAnalysis": false
+    },
+    "add_problem.py": {
+      "filePath": "add_problem.py",
+      "contentHash": "a45424b8cdb736baddbfdd5be2fc519d7ca1d5d61c10bef7b5b0d2606f50021a",
+      "functions": [
+        {
+          "name": "render_template",
+          "params": [
+            "path",
+            "replacements"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "file_plan",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "print_plan",
+          "params": [
+            "plan"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "confirm",
+          "params": [
+            "prompt"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "git_add",
+          "params": [
+            "files"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "print_next_steps",
+          "params": [
+            "problem_dir",
+            "config_path"
+          ],
+          "exported": true,
+          "lineCount": 32
+        },
+        {
+          "name": "create_problem",
+          "params": [
+            "name",
+            "overwrite",
+            "dry_run",
+            "force_git"
+          ],
+          "exported": true,
+          "lineCount": 83
+        },
+        {
+          "name": "main",
+          "params": [],
+          "exported": true,
+          "lineCount": 13
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "argparse",
+          "specifiers": [
+            "argparse"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "shutil",
+          "specifiers": [
+            "shutil"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        }
+      ],
+      "exports": [
+        "render_template",
+        "file_plan",
+        "print_plan",
+        "confirm",
+        "git_add",
+        "print_next_steps",
+        "create_problem",
+        "main"
+      ],
+      "totalLines": 211,
+      "hasStructuralAnalysis": true
+    },
+    "configs/2d_pde.yaml": {
+      "filePath": "configs/2d_pde.yaml",
+      "contentHash": "22dc0f34965deccd1b509aa68a786ad9c147c4d6e9e6578a784705c5210c14a5",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 26,
+      "hasStructuralAnalysis": false
+    },
+    "configs/README.md": {
+      "filePath": "configs/README.md",
+      "contentHash": "bd6c2c2a9b96a01fc5c6a004b08d8dca4b10330a4a0151efb51e034398aab3d3",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 59,
+      "hasStructuralAnalysis": false
+    },
+    "configs/baseline.yaml": {
+      "filePath": "configs/baseline.yaml",
+      "contentHash": "51e35a9ea24a6577f6ac4aa84d520d366d05f0be57e8b1dfa744cc0806d3e419",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": false
+    },
+    "configs/bratu.yaml": {
+      "filePath": "configs/bratu.yaml",
+      "contentHash": "88695c181bc0c5f37a9c7967effcaea4896e60d8b4bb4cf64b88f913f1510abc",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 23,
+      "hasStructuralAnalysis": false
+    },
+    "configs/generic.yaml": {
+      "filePath": "configs/generic.yaml",
+      "contentHash": "376e5309f7c37ca2be0c1250a57d0d7305d5bd360fd672e59c04842ebe97cb43",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 24,
+      "hasStructuralAnalysis": false
+    },
+    "configs/gray_scott-8d.yaml": {
+      "filePath": "configs/gray_scott-8d.yaml",
+      "contentHash": "a071de9a9c47a0d34b7164e1c235f518f3928f44ad0e998b9d124b9acae00370",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 30,
+      "hasStructuralAnalysis": false
+    },
+    "configs/gray_scott.yaml": {
+      "filePath": "configs/gray_scott.yaml",
+      "contentHash": "f4bef4a0c0c25c666fc79c495dc57280df35a9618905aeaa8417210cf7a634f6",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    },
+    "configs/gs_bm-2.yaml": {
+      "filePath": "configs/gs_bm-2.yaml",
+      "contentHash": "47ab1e9f25bb10fcb4eb25e91dea964ce09e8e6b48bf74bb391088948596de99",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    },
+    "configs/gs_bm.yaml": {
+      "filePath": "configs/gs_bm.yaml",
+      "contentHash": "926807dcfd7aabfbf8182ea2fcd25995cc8a421e7afdc0a916758bdf11977f9c",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    },
+    "configs/test0.yaml": {
+      "filePath": "configs/test0.yaml",
+      "contentHash": "eeee792043063d3c08bf03075f6bbc58f74ccf5f726dc6d5c51587e05597b1b4",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 24,
+      "hasStructuralAnalysis": false
+    },
+    "core/BaseProblemAPI.py": {
+      "filePath": "core/BaseProblemAPI.py",
+      "contentHash": "bb7b0e582197bfd273da89f98350024b3bec9308ee64db72dc09ebceedd5cbe9",
+      "functions": [],
+      "classes": [
+        {
+          "name": "BaseProblemAPI",
+          "methods": [
+            "__init__",
+            "get_metric_keys",
+            "_init_problem",
+            "setup_problem",
+            "post_process",
+            "post_process_visualize"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 48
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "BaseProblemAPI"
+      ],
+      "totalLines": 49,
+      "hasStructuralAnalysis": true
+    },
+    "core/README.md": {
+      "filePath": "core/README.md",
+      "contentHash": "34b4cc2fb896ed95346c715e69f977146c1d00bec9c70cca661d78043ca5fabb",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 38,
+      "hasStructuralAnalysis": false
+    },
+    "core/__init__.py": {
+      "filePath": "core/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "core/models.py": {
+      "filePath": "core/models.py",
+      "contentHash": "e18766152d19e569ccf249850f16ce42aaf8f3c3577f1eacd8809e555e3fd733",
+      "functions": [],
+      "classes": [
+        {
+          "name": "Module",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 17
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "abc",
+          "specifiers": [
+            "abstractmethod"
+          ]
+        }
+      ],
+      "exports": [
+        "Module"
+      ],
+      "totalLines": 20,
+      "hasStructuralAnalysis": true
+    },
+    "core/train.py": {
+      "filePath": "core/train.py",
+      "contentHash": "7ca972447c14753a2d89b270c43f7ed58a78f92812f160ce4c2de27c8679f776",
+      "functions": [
+        {
+          "name": "get_device",
+          "params": [],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "training_loop",
+          "params": [
+            "n_iters",
+            "problem",
+            "run_dir",
+            "save_best_loss",
+            "on_train_end",
+            "logger",
+            "use_wandb",
+            "save_freq"
+          ],
+          "exported": true,
+          "lineCount": 57
+        },
+        {
+          "name": "get_problem",
+          "params": [
+            "problem_name",
+            "config",
+            "logger"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "update_config",
+          "params": [
+            "cfg_path"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "main",
+          "params": [
+            "config",
+            "run_dir",
+            "logger"
+          ],
+          "exported": true,
+          "lineCount": 57
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "tqdm",
+          "specifiers": [
+            "trange"
+          ]
+        },
+        {
+          "source": "importlib",
+          "specifiers": [
+            "importlib"
+          ]
+        },
+        {
+          "source": "wandb",
+          "specifiers": [
+            "wandb"
+          ]
+        }
+      ],
+      "exports": [
+        "get_device",
+        "training_loop",
+        "get_problem",
+        "update_config",
+        "main"
+      ],
+      "totalLines": 145,
+      "hasStructuralAnalysis": true
+    },
+    "core/utils.py": {
+      "filePath": "core/utils.py",
+      "contentHash": "74a29dd603f1603bc8f87f091bff79e11480bdc638f146f85e86adb523f76a9e",
+      "functions": [
+        {
+          "name": "get_logger",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 36
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "logging",
+          "specifiers": [
+            "logging"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        }
+      ],
+      "exports": [
+        "get_logger"
+      ],
+      "totalLines": 45,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/GINN/NN.py": {
+      "filePath": "gray_scott/GINN/NN.py",
+      "contentHash": "c342bd3fc059797eb6353794413c89d99f85be01edb0963b6aed94133bf286a0",
+      "functions": [
+        {
+          "name": "encode",
+          "params": [
+            "x",
+            "N"
+          ],
+          "exported": true,
+          "lineCount": 20
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConditionalGeneralResNet",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "ConditionalGeneralNet",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 23
+        },
+        {
+          "name": "GeneralNet",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "GeneralResNet",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "GeneralNetBunny",
+          "methods": [
+            "__init__"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "GeneralNetPosEnc",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "GeneralNetFFN",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 17
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "sin"
+          ]
+        },
+        {
+          "source": "torch.nn.functional",
+          "specifiers": [
+            "relu",
+            "celu",
+            "tanh"
+          ]
+        }
+      ],
+      "exports": [
+        "ConditionalGeneralResNet",
+        "ConditionalGeneralNet",
+        "GeneralNet",
+        "GeneralResNet",
+        "GeneralNetBunny",
+        "encode",
+        "GeneralNetPosEnc",
+        "GeneralNetFFN"
+      ],
+      "totalLines": 160,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/GINN/siren.py": {
+      "filePath": "gray_scott/GINN/siren.py",
+      "contentHash": "404eb29da561ed50cc085a2409d77c40512e673272d3f7ce3032b3b367027efc",
+      "functions": [
+        {
+          "name": "siren_uniform_",
+          "params": [
+            "tensor",
+            "mode",
+            "c"
+          ],
+          "exported": true,
+          "lineCount": 29
+        }
+      ],
+      "classes": [
+        {
+          "name": "Sine",
+          "methods": [
+            "__init__",
+            "forward",
+            "_check_input"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 25
+        },
+        {
+          "name": "SIREN",
+          "methods": [
+            "__init__",
+            "_check_params",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 70
+        },
+        {
+          "name": "ConditionalSIREN",
+          "methods": [
+            "__init__",
+            "_check_params",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 80
+        },
+        {
+          "name": "LatentModulatedSiren",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 70
+        }
+      ],
+      "imports": [
+        {
+          "source": "typing",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "math",
+          "specifiers": [
+            "math"
+          ]
+        },
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "torch.nn.init",
+          "specifiers": [
+            "_calculate_correct_fan"
+          ]
+        }
+      ],
+      "exports": [
+        "siren_uniform_",
+        "Sine",
+        "SIREN",
+        "ConditionalSIREN",
+        "LatentModulatedSiren"
+      ],
+      "totalLines": 290,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/README.md": {
+      "filePath": "gray_scott/README.md",
+      "contentHash": "c58d48f6147487870a65551e3753e50d310969048b70136b2e09bb5e9cf486ab",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 48,
+      "hasStructuralAnalysis": false
+    },
+    "gray_scott/__init__.py": {
+      "filePath": "gray_scott/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/api.py": {
+      "filePath": "gray_scott/api.py",
+      "contentHash": "116a25df64be96a036ff820ca43d66c5afe2ad575eccb62c8265c96f096f73e9",
+      "functions": [],
+      "classes": [
+        {
+          "name": "API",
+          "methods": [
+            "__init__",
+            "setup_problem",
+            "post_process",
+            "post_process_visualize"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 151
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "core.BaseProblemAPI",
+          "specifiers": [
+            "BaseProblemAPI"
+          ]
+        },
+        {
+          "source": ".models",
+          "specifiers": [
+            "init_model"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "utils"
+          ]
+        },
+        {
+          "source": ".plot",
+          "specifiers": [
+            "plot_loss_curves",
+            "plot_batch_fields_fd",
+            "plot_resolution_convergence",
+            "plot_latent_histogram",
+            "plot_training_evolution",
+            "analyze_active_subspace_safe"
+          ]
+        },
+        {
+          "source": ".problem",
+          "specifiers": [
+            "ProblemDefinition"
+          ]
+        }
+      ],
+      "exports": [
+        "API"
+      ],
+      "totalLines": 166,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/manifold.py": {
+      "filePath": "gray_scott/manifold.py",
+      "contentHash": "e36cf16331de6aab7127657b35375c95c81c100562f1f11d7fcc3d5561db40a1",
+      "functions": [
+        {
+          "name": "plot_pattern_manifold",
+          "params": [
+            "model",
+            "config",
+            "device",
+            "run_dir",
+            "n_samples"
+          ],
+          "exported": true,
+          "lineCount": 254
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        },
+        {
+          "source": "matplotlib.offsetbox",
+          "specifiers": [
+            "OffsetImage",
+            "AnnotationBbox"
+          ]
+        },
+        {
+          "source": "sklearn.manifold",
+          "specifiers": [
+            "TSNE"
+          ]
+        },
+        {
+          "source": "sklearn.decomposition",
+          "specifiers": [
+            "PCA"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "tqdm",
+          "specifiers": [
+            "tqdm"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "utils"
+          ]
+        }
+      ],
+      "exports": [
+        "plot_pattern_manifold"
+      ],
+      "totalLines": 265,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/models.py": {
+      "filePath": "gray_scott/models.py",
+      "contentHash": "c454134e932fc90a47d15352e39093198316149be168af4feafe0ea3c1ab25af",
+      "functions": [
+        {
+          "name": "init_model",
+          "params": [
+            "arch",
+            "use_two_models",
+            "nz",
+            "nx",
+            "w0_initial"
+          ],
+          "exported": true,
+          "lineCount": 25
+        },
+        {
+          "name": "build_model_from_config",
+          "params": [
+            "config"
+          ],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [
+        {
+          "name": "GeneralNetPosEnc",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "Net",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "PosEncSIREN",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "GeneralNetFFN",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "DualNet",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "torch.nn.functional",
+          "specifiers": [
+            "relu",
+            "tanh"
+          ]
+        },
+        {
+          "source": ".GINN.NN",
+          "specifiers": [
+            "encode",
+            "GeneralNet"
+          ]
+        },
+        {
+          "source": ".GINN.siren",
+          "specifiers": [
+            "SIREN"
+          ]
+        },
+        {
+          "source": ".utils",
+          "specifiers": [
+            "get_logger"
+          ]
+        }
+      ],
+      "exports": [
+        "GeneralNetPosEnc",
+        "Net",
+        "PosEncSIREN",
+        "GeneralNetFFN",
+        "DualNet",
+        "init_model",
+        "build_model_from_config"
+      ],
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/plot.py": {
+      "filePath": "gray_scott/plot.py",
+      "contentHash": "303ade2bc89d663deb8701a794013b7ef14619d582d430e14cf4f48613b5977f",
+      "functions": [
+        {
+          "name": "residual_at_z_fd",
+          "params": [
+            "model",
+            "x",
+            "z",
+            "config",
+            "N0",
+            "N1",
+            "dx0",
+            "dx1",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 28
+        },
+        {
+          "name": "analyze_latent_space",
+          "params": [
+            "model",
+            "run_dir",
+            "config"
+          ],
+          "exported": true,
+          "lineCount": 101
+        },
+        {
+          "name": "save_figure",
+          "params": [
+            "fig",
+            "name",
+            "run_dir",
+            "dpi"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "plot_loss_curves",
+          "params": [
+            "history",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 42
+        },
+        {
+          "name": "format_ax",
+          "params": [
+            "ax"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "plot_batch_fields_fd",
+          "params": [
+            "model",
+            "z",
+            "bounds",
+            "N0",
+            "N1",
+            "utils",
+            "device",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 30
+        },
+        {
+          "name": "plot_resolution_convergence",
+          "params": [
+            "model",
+            "z",
+            "bounds",
+            "utils",
+            "device",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "plot_latent_histogram",
+          "params": [
+            "z_history",
+            "run_dir",
+            "bins"
+          ],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "plot_training_evolution",
+          "params": [
+            "model",
+            "config",
+            "run_dir",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 54
+        },
+        {
+          "name": "plot_numerical_trajectory",
+          "params": [
+            "history",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 36
+        },
+        {
+          "name": "analyze_active_subspace_safe",
+          "params": [
+            "model",
+            "config",
+            "device",
+            "n_samples"
+          ],
+          "exported": true,
+          "lineCount": 97
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "matplotlib",
+          "specifiers": [
+            "matplotlib"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        },
+        {
+          "source": "plotly.graph_objects",
+          "specifiers": [
+            "go"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "utils"
+          ]
+        },
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        }
+      ],
+      "exports": [
+        "residual_at_z_fd",
+        "analyze_latent_space",
+        "save_figure",
+        "plot_loss_curves",
+        "format_ax",
+        "plot_batch_fields_fd",
+        "plot_resolution_convergence",
+        "plot_latent_histogram",
+        "plot_training_evolution",
+        "plot_numerical_trajectory",
+        "analyze_active_subspace_safe"
+      ],
+      "totalLines": 473,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/problem.py": {
+      "filePath": "gray_scott/problem.py",
+      "contentHash": "9a5a57b35e5c4bc195fcd4db891fcb0aeac4533037efa0df4bb7298e41b14aa5",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ProblemDefinition",
+          "methods": [
+            "__init__",
+            "_setup_operators",
+            "bind_model",
+            "grid_sampler",
+            "loss_fn",
+            "solve_numerical"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 211
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "utils"
+          ]
+        }
+      ],
+      "exports": [
+        "ProblemDefinition"
+      ],
+      "totalLines": 217,
+      "hasStructuralAnalysis": true
+    },
+    "gray_scott/utils.py": {
+      "filePath": "gray_scott/utils.py",
+      "contentHash": "c6896140df088d11235626fcc838d1bb49ef5250c626012e0b1928a4caa5f212",
+      "functions": [
+        {
+          "name": "get_ad_operators",
+          "params": [
+            "model"
+          ],
+          "exported": true,
+          "lineCount": 19
+        },
+        {
+          "name": "laplacian_conv",
+          "params": [
+            "input_tensor",
+            "dx0",
+            "dx1",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "gradient_conv",
+          "params": [
+            "input_tensor",
+            "dx0",
+            "dx1",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "get_domain_grid",
+          "params": [
+            "bounds",
+            "N0",
+            "N1",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "tensor_product_xz",
+          "params": [
+            "x",
+            "z",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "sample_z",
+          "params": [
+            "bz",
+            "nz",
+            "sigma",
+            "device"
+          ],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "loss_diversity",
+          "params": [
+            "y"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "per_z_residual_metrics",
+          "params": [
+            "res1_field",
+            "res2_field"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "latent_sensitivity_metric",
+          "params": [
+            "params",
+            "vf_x",
+            "vf_z",
+            "x_tp",
+            "z_tp"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "dominant_wavenumber",
+          "params": [
+            "field"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "spectral_metrics",
+          "params": [
+            "Y0",
+            "Y1"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "get_device",
+          "params": [
+            "prefer_gpu"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "get_logger",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 36
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "torch.nn.functional",
+          "specifiers": [
+            "F"
+          ]
+        },
+        {
+          "source": "torch.func",
+          "specifiers": [
+            "vmap",
+            "jacrev",
+            "jacfwd",
+            "functional_call"
+          ]
+        },
+        {
+          "source": "logging",
+          "specifiers": [
+            "logging"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "get_ad_operators",
+        "laplacian_conv",
+        "gradient_conv",
+        "get_domain_grid",
+        "tensor_product_xz",
+        "sample_z",
+        "loss_diversity",
+        "per_z_residual_metrics",
+        "latent_sensitivity_metric",
+        "dominant_wavenumber",
+        "spectral_metrics",
+        "get_device",
+        "get_logger"
+      ],
+      "totalLines": 179,
+      "hasStructuralAnalysis": true
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "b51066c839eeb08b7732af8707a80b302fcbb4deeb0910c59b3c1ad2ab07fd0f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 6,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/__init__.py": {
+      "filePath": "pinn/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/cli.py": {
+      "filePath": "pinn/cli.py",
+      "contentHash": "d279b3dbbc1814b4e840aa99c0b3870771c107e5d5adb25a0f5c5a1b182970ac",
+      "functions": [
+        {
+          "name": "list",
+          "params": [],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "runs",
+          "params": [
+            "problem",
+            "quiet",
+            "sort",
+            "top"
+          ],
+          "exported": true,
+          "lineCount": 78
+        },
+        {
+          "name": "info",
+          "params": [
+            "problem",
+            "run"
+          ],
+          "exported": true,
+          "lineCount": 67
+        },
+        {
+          "name": "solve",
+          "params": [
+            "config_file",
+            "n",
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 34
+        },
+        {
+          "name": "unpack",
+          "params": [
+            "problem"
+          ],
+          "exported": true,
+          "lineCount": 78
+        }
+      ],
+      "classes": [
+        {
+          "name": "SortRunsBy",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "imports": [
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "rich.console",
+          "specifiers": [
+            "Console"
+          ]
+        },
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        },
+        {
+          "source": "enum",
+          "specifiers": [
+            "Enum"
+          ]
+        },
+        {
+          "source": "pinn.registry",
+          "specifiers": [
+            "list_problems",
+            "list_runs",
+            "load_config",
+            "load_losses"
+          ]
+        },
+        {
+          "source": "pinn.commands.train",
+          "specifiers": [
+            "train_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.visualize",
+          "specifiers": [
+            "viz_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.add",
+          "specifiers": [
+            "add_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.add",
+          "specifiers": [
+            "del_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.init",
+          "specifiers": [
+            "init_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.validate",
+          "specifiers": [
+            "validate_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.benchmark",
+          "specifiers": [
+            "benchmark_cmd"
+          ]
+        },
+        {
+          "source": "pinn.commands.leaderboard",
+          "specifiers": [
+            "leaderboard_cmd"
+          ]
+        }
+      ],
+      "exports": [
+        "list",
+        "SortRunsBy",
+        "runs",
+        "info",
+        "solve",
+        "unpack"
+      ],
+      "totalLines": 350,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/__init__.py": {
+      "filePath": "pinn/commands/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/add.py": {
+      "filePath": "pinn/commands/add.py",
+      "contentHash": "889cce77221b888e11277f7762c287427322db2cd8da28bb85297bba3e0c8d58",
+      "functions": [
+        {
+          "name": "render_template",
+          "params": [
+            "path",
+            "replacements"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "file_plan",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "print_plan",
+          "params": [
+            "plan"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "git_add",
+          "params": [
+            "files"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "print_next_steps",
+          "params": [
+            "problem_dir",
+            "config_path"
+          ],
+          "exported": true,
+          "lineCount": 33
+        },
+        {
+          "name": "create_problem",
+          "params": [
+            "name",
+            "overwrite",
+            "dry_run",
+            "yes",
+            "force_git"
+          ],
+          "exported": true,
+          "lineCount": 77
+        },
+        {
+          "name": "add",
+          "params": [
+            "name",
+            "overwrite",
+            "dry_run",
+            "yes",
+            "force_git"
+          ],
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "delete",
+          "params": [
+            "name",
+            "delete_source",
+            "force"
+          ],
+          "exported": true,
+          "lineCount": 58
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "shutil",
+          "specifiers": [
+            "shutil"
+          ]
+        }
+      ],
+      "exports": [
+        "render_template",
+        "file_plan",
+        "print_plan",
+        "git_add",
+        "print_next_steps",
+        "create_problem",
+        "add",
+        "delete"
+      ],
+      "totalLines": 269,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/benchmark.py": {
+      "filePath": "pinn/commands/benchmark.py",
+      "contentHash": "9414f67c49463754f07e8dbd08e7a2ee40346b0a8901bec2e47eff20286956dd",
+      "functions": [
+        {
+          "name": "get_git_hash",
+          "params": [],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "benchmark",
+          "params": [
+            "config",
+            "runs",
+            "target_metric"
+          ],
+          "exported": true,
+          "lineCount": 77
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "datetime",
+          "specifiers": [
+            "datetime"
+          ]
+        },
+        {
+          "source": "pinn.commands.train",
+          "specifiers": [
+            "train_from_config",
+            "deep_update"
+          ]
+        },
+        {
+          "source": "core.utils",
+          "specifiers": [
+            "get_logger"
+          ]
+        }
+      ],
+      "exports": [
+        "get_git_hash",
+        "benchmark"
+      ],
+      "totalLines": 102,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/init.py": {
+      "filePath": "pinn/commands/init.py",
+      "contentHash": "e58818f4cb569c4512080de980ca8658bf162adf779cb3dafd61ec32f0a53023",
+      "functions": [
+        {
+          "name": "init",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 39
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "importlib.resources",
+          "specifiers": [
+            "pkg_resources"
+          ]
+        }
+      ],
+      "exports": [
+        "init"
+      ],
+      "totalLines": 50,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/leaderboard.py": {
+      "filePath": "pinn/commands/leaderboard.py",
+      "contentHash": "3767a1d784240c190c752f688048f89a108a5ee0269bd4f3a07bdc473ef7e628",
+      "functions": [
+        {
+          "name": "leaderboard",
+          "params": [
+            "problem",
+            "metric",
+            "top"
+          ],
+          "exported": true,
+          "lineCount": 60
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "rich.console",
+          "specifiers": [
+            "Console"
+          ]
+        },
+        {
+          "source": "rich.table",
+          "specifiers": [
+            "Table"
+          ]
+        }
+      ],
+      "exports": [
+        "leaderboard"
+      ],
+      "totalLines": 73,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/train.py": {
+      "filePath": "pinn/commands/train.py",
+      "contentHash": "3b6841deb5083619c1b6421a4f49140eabd57d413996918b23bd3363fa621bea",
+      "functions": [
+        {
+          "name": "load_config",
+          "params": [
+            "path"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "deep_update",
+          "params": [
+            "d",
+            "u"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "parse_set",
+          "params": [
+            "overrides_set",
+            "logger"
+          ],
+          "exported": true,
+          "lineCount": 16
+        },
+        {
+          "name": "train_from_config",
+          "params": [
+            "config_name",
+            "overrides",
+            "run_dir_override"
+          ],
+          "exported": true,
+          "lineCount": 45
+        },
+        {
+          "name": "train",
+          "params": [
+            "config",
+            "override_set"
+          ],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "yaml",
+          "specifiers": [
+            "yaml"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "load_config",
+        "deep_update",
+        "parse_set",
+        "train_from_config",
+        "train"
+      ],
+      "totalLines": 97,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/validate.py": {
+      "filePath": "pinn/commands/validate.py",
+      "contentHash": "6306198505db6fd47a4ae6c05db78ce1c4a40f632f99367ef7d0bb620d80ff6f",
+      "functions": [
+        {
+          "name": "validate",
+          "params": [
+            "config",
+            "override_set"
+          ],
+          "exported": true,
+          "lineCount": 43
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        },
+        {
+          "source": "tempfile",
+          "specifiers": [
+            "tempfile"
+          ]
+        },
+        {
+          "source": "yaml",
+          "specifiers": [
+            "yaml"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "pinn.commands.train",
+          "specifiers": [
+            "train_from_config",
+            "parse_set",
+            "deep_update"
+          ]
+        },
+        {
+          "source": "pinn.commands.visualize",
+          "specifiers": [
+            "visualize_run"
+          ]
+        }
+      ],
+      "exports": [
+        "validate"
+      ],
+      "totalLines": 59,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/commands/visualize.py": {
+      "filePath": "pinn/commands/visualize.py",
+      "contentHash": "f95cb5634a14e4f8f6fef20ebea64f419433d7d9ce0b40038a7040a575011b95",
+      "functions": [
+        {
+          "name": "discover_problems",
+          "params": [],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "get_latest_run",
+          "params": [
+            "problem"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "get_latest_run_global",
+          "params": [],
+          "exported": true,
+          "lineCount": 27
+        },
+        {
+          "name": "load_config",
+          "params": [
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "visualize_run",
+          "params": [
+            "problem",
+            "run_dir",
+            "viz_overrides"
+          ],
+          "exported": true,
+          "lineCount": 36
+        },
+        {
+          "name": "viz",
+          "params": [
+            "problem",
+            "run",
+            "last",
+            "num_steps",
+            "z_end",
+            "z_start",
+            "ckpt_type",
+            "n"
+          ],
+          "exported": true,
+          "lineCount": 51
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "typer",
+          "specifiers": [
+            "typer"
+          ]
+        }
+      ],
+      "exports": [
+        "discover_problems",
+        "get_latest_run",
+        "get_latest_run_global",
+        "load_config",
+        "visualize_run",
+        "viz"
+      ],
+      "totalLines": 215,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/registry.py": {
+      "filePath": "pinn/registry.py",
+      "contentHash": "4b81dc98ffb521bdad2292d001eb80427e9b345df4cdbeaaf8d31e179dd7ed75",
+      "functions": [
+        {
+          "name": "list_problems",
+          "params": [],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "list_runs",
+          "params": [
+            "problem"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "load_config",
+          "params": [
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "load_losses",
+          "params": [
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "yaml",
+          "specifiers": [
+            "yaml"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        }
+      ],
+      "exports": [
+        "list_problems",
+        "list_runs",
+        "load_config",
+        "load_losses"
+      ],
+      "totalLines": 36,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/templates/__init__.py": {
+      "filePath": "pinn/templates/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/templates/zero/README.tpl": {
+      "filePath": "pinn/templates/zero/README.tpl",
+      "contentHash": "80e11e9c42c9da47b6eb766c88b9425245e04d14929abb20b287d2178a16288d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/templates/zero/__init__.py": {
+      "filePath": "pinn/templates/zero/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "pinn/templates/zero/api.tpl": {
+      "filePath": "pinn/templates/zero/api.tpl",
+      "contentHash": "eb8d002480810e517b78b2a0577a9cf06d8abb4af2e57b3b8cdfcb4aaf62e979",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 90,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/templates/zero/generic.yaml": {
+      "filePath": "pinn/templates/zero/generic.yaml",
+      "contentHash": "376e5309f7c37ca2be0c1250a57d0d7305d5bd360fd672e59c04842ebe97cb43",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 24,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/templates/zero/models.tpl": {
+      "filePath": "pinn/templates/zero/models.tpl",
+      "contentHash": "ce0f87aa93c805523fe2415de80679f82d9bb6435cc5ea026d0738273819c775",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 22,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/templates/zero/plot.tpl": {
+      "filePath": "pinn/templates/zero/plot.tpl",
+      "contentHash": "548ddeeffcbf1ea3513159a32e8d0bf92a116fd7cf7f1dc7aaf2c83603799cd9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 18,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/templates/zero/problem.tpl": {
+      "filePath": "pinn/templates/zero/problem.tpl",
+      "contentHash": "0c309e18185719ed76c0554199d4a9a7b988b8ea6af25250246b2f05133cfde5",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 27,
+      "hasStructuralAnalysis": false
+    },
+    "pinn/templates/zero/utils.tpl": {
+      "filePath": "pinn/templates/zero/utils.tpl",
+      "contentHash": "a4297203c8306168ae2b8a782358cedbc7102078b87dccfd9898097d00ff64de",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": false
+    },
+    "pinn_framework.egg-info/PKG-INFO": {
+      "filePath": "pinn_framework.egg-info/PKG-INFO",
+      "contentHash": "77dc76f991912216d168532b5676faf78cf29dcea83489a55dda9ffce5927cf0",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 198,
+      "hasStructuralAnalysis": false
+    },
+    "pinn_framework.egg-info/SOURCES.txt": {
+      "filePath": "pinn_framework.egg-info/SOURCES.txt",
+      "contentHash": "290c234ea9e6d2bfff68c34bb9d94b84c4c71a22a7b2f3432f4b969f540f509e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 457,
+      "hasStructuralAnalysis": false
+    },
+    "pinn_framework.egg-info/dependency_links.txt": {
+      "filePath": "pinn_framework.egg-info/dependency_links.txt",
+      "contentHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "pinn_framework.egg-info/entry_points.txt": {
+      "filePath": "pinn_framework.egg-info/entry_points.txt",
+      "contentHash": "d09c49a6a25d1566ee2b03a3c2ad2c61e0cfa0cbd73389071e95ee8be5b639f9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 3,
+      "hasStructuralAnalysis": false
+    },
+    "pinn_framework.egg-info/requires.txt": {
+      "filePath": "pinn_framework.egg-info/requires.txt",
+      "contentHash": "73fe29bd0946199e48d683b8042bc1f713168e79af572d884fd67caad6ae28da",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 5,
+      "hasStructuralAnalysis": false
+    },
+    "pinn_framework.egg-info/top_level.txt": {
+      "filePath": "pinn_framework.egg-info/top_level.txt",
+      "contentHash": "f3e196b29642b01e8d5813bd8dedd4c620c5cb69db626ce5d5fcdbdd6ae9eca6",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 3,
+      "hasStructuralAnalysis": false
+    },
+    "possible_improvements.md": {
+      "filePath": "possible_improvements.md",
+      "contentHash": "cc3fa0a9976971a978fa08f9961f3f972d491496e0c38302199c14dbc3390e6d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 12,
+      "hasStructuralAnalysis": false
+    },
+    "pyproject.toml": {
+      "filePath": "pyproject.toml",
+      "contentHash": "4f13772ec5ae5b6e008b47b4021c72e3ad66775f3e6f89ed1adc0b63a2f7ea0d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 31,
+      "hasStructuralAnalysis": false
+    },
+    "requirements.yaml": {
+      "filePath": "requirements.yaml",
+      "contentHash": "680ffbceea1ff910345b59207c3b1522232b3054bc4ea8ccbe138511697b6825",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 243,
+      "hasStructuralAnalysis": false
+    },
+    "test0/README.md": {
+      "filePath": "test0/README.md",
+      "contentHash": "80e11e9c42c9da47b6eb766c88b9425245e04d14929abb20b287d2178a16288d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": false
+    },
+    "test0/__init__.py": {
+      "filePath": "test0/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "test0/api.py": {
+      "filePath": "test0/api.py",
+      "contentHash": "a0cfa1e0aa6dc5e7b20072ab18b59395c7452e951d55912a843d960dae1e2e57",
+      "functions": [],
+      "classes": [
+        {
+          "name": "API",
+          "methods": [
+            "__init__",
+            "setup_problem",
+            "post_process",
+            "_build_model",
+            "post_process_visualize"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 78
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        },
+        {
+          "source": "core.BaseProblemAPI",
+          "specifiers": [
+            "BaseProblemAPI"
+          ]
+        },
+        {
+          "source": ".problem",
+          "specifiers": [
+            "ProblemDefinition"
+          ]
+        },
+        {
+          "source": ".plot",
+          "specifiers": [
+            "plot_loss_curves"
+          ]
+        },
+        {
+          "source": ".",
+          "specifiers": [
+            "models"
+          ]
+        },
+        {
+          "source": ".models",
+          "specifiers": [
+            "PNN"
+          ]
+        }
+      ],
+      "exports": [
+        "API"
+      ],
+      "totalLines": 90,
+      "hasStructuralAnalysis": true
+    },
+    "test0/models.py": {
+      "filePath": "test0/models.py",
+      "contentHash": "ce0f87aa93c805523fe2415de80679f82d9bb6435cc5ea026d0738273819c775",
+      "functions": [],
+      "classes": [
+        {
+          "name": "PNN",
+          "methods": [
+            "__init__",
+            "forward"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 18
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch.nn",
+          "specifiers": [
+            "nn"
+          ]
+        },
+        {
+          "source": "core.models",
+          "specifiers": [
+            "Module"
+          ]
+        }
+      ],
+      "exports": [
+        "PNN"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "test0/plot.py": {
+      "filePath": "test0/plot.py",
+      "contentHash": "548ddeeffcbf1ea3513159a32e8d0bf92a116fd7cf7f1dc7aaf2c83603799cd9",
+      "functions": [
+        {
+          "name": "plot_loss_curves",
+          "params": [
+            "history",
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "matplotlib.pyplot",
+          "specifiers": [
+            "plt"
+          ]
+        }
+      ],
+      "exports": [
+        "plot_loss_curves"
+      ],
+      "totalLines": 18,
+      "hasStructuralAnalysis": true
+    },
+    "test0/problem.py": {
+      "filePath": "test0/problem.py",
+      "contentHash": "0c309e18185719ed76c0554199d4a9a7b988b8ea6af25250246b2f05133cfde5",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ProblemDefinition",
+          "methods": [
+            "__init__",
+            "grid_sampler",
+            "loss_fn",
+            "solve_numerical"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 25
+        }
+      ],
+      "imports": [
+        {
+          "source": "torch",
+          "specifiers": [
+            "torch"
+          ]
+        }
+      ],
+      "exports": [
+        "ProblemDefinition"
+      ],
+      "totalLines": 27,
+      "hasStructuralAnalysis": true
+    },
+    "test0/utils.py": {
+      "filePath": "test0/utils.py",
+      "contentHash": "a4297203c8306168ae2b8a782358cedbc7102078b87dccfd9898097d00ff64de",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "train.py": {
+      "filePath": "train.py",
+      "contentHash": "81862da0e176547b4f0c88ff5ad953152481cce17be53b8381f54bb2a86c8caa",
+      "functions": [
+        {
+          "name": "load_config",
+          "params": [
+            "path"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "deep_update",
+          "params": [
+            "d",
+            "u"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "parse_set",
+          "params": [
+            "args"
+          ],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "main",
+          "params": [],
+          "exported": true,
+          "lineCount": 37
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "argparse",
+          "specifiers": [
+            "argparse"
+          ]
+        },
+        {
+          "source": "yaml",
+          "specifiers": [
+            "yaml"
+          ]
+        },
+        {
+          "source": "importlib",
+          "specifiers": [
+            "import_module"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "datetime",
+          "specifiers": [
+            "datetime"
+          ]
+        },
+        {
+          "source": "core.utils",
+          "specifiers": [
+            "get_logger"
+          ]
+        },
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        }
+      ],
+      "exports": [
+        "load_config",
+        "deep_update",
+        "parse_set",
+        "main"
+      ],
+      "totalLines": 82,
+      "hasStructuralAnalysis": true
+    },
+    "visualize.py": {
+      "filePath": "visualize.py",
+      "contentHash": "0ad03be0320110f35a9dffaa56134a0c2e0f4cbb5d6f524130f6e3226311eb7a",
+      "functions": [
+        {
+          "name": "get_latest_run",
+          "params": [
+            "problem"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "load_config",
+          "params": [
+            "run_dir"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "main",
+          "params": [],
+          "exported": true,
+          "lineCount": 73
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "argparse",
+          "specifiers": [
+            "argparse"
+          ]
+        },
+        {
+          "source": "yaml",
+          "specifiers": [
+            "yaml"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "importlib",
+          "specifiers": [
+            "importlib"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "gray_scott.utils",
+          "specifiers": [
+            "get_logger"
+          ]
+        },
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        }
+      ],
+      "exports": [
+        "get_latest_run",
+        "load_config",
+        "main"
+      ],
+      "totalLines": 118,
+      "hasStructuralAnalysis": true
+    }
+  }
+}

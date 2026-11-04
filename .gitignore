@@ -3,3 +3,10 @@ outputs/**
 *.xml
 .idea
 data
+
+./literature
+
+# Understand-Anything scratch
+.ua/intermediate/
+.ua/tmp/
+.ua/.trash-*/

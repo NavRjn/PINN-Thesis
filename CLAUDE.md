@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Typer-based CLI framework (`pinn`, entry point `pinn.cli:app`) for training and visualizing Physics-Informed Neural Networks. The framework is stable; PDE problems are runtime-discovered plugins living in top-level directories (`1d_bratu/`, `2d_pde/`, `gray_scott/`, `test0/`).
+
+## Commands
+
+```bash
+conda env create -f requirements.yaml && conda activate ginn_o_311_gpu   # env name from requirements.yaml
+pip install -e .                      # required: registers the `pinn` command
+
+pinn train gray_scott.yaml            # config path is relative to configs/
+pinn train gray_scott.yaml --set training.lr=0.001   # dotted-key overrides, repeatable
+pinn viz gray_scott --last            # or: pinn viz gray_scott <run_id>
+pinn list                             # problems/runs found under outputs/
+pinn add my_pde [--dry-run]           # scaffold a problem from pinn/templates/zero/*.tpl
+pinn delete / init / validate / benchmark / leaderboard
+```
+
+There is no test suite, linter config, or CI in the repo.
+
+## Architecture
+
+**Commands run relative to the current working directory**, not the install location. `pinn/commands/train.py` loads `CWD/configs/<name>`, requires `config["problem"]` to name a directory in CWD containing `api.py`, and writes a run to `outputs/<problem>/<YYYYmmdd_HHMMSS>/` (`config.yaml`, `checkpoints/`, `figures/`, `losses.json`). `pinn/registry.py` discovers problems and runs by scanning `outputs/`. `pinn/cli.py` also inserts the repo root and CWD into `sys.path`; this is how problem packages become importable.
+
+**Train flow:** `pinn train` → `train_from_config` (loads YAML, applies `--set` overrides via `deep_update`) → `core.train.main(config, run_dir, logger)` → `get_problem` does `importlib.import_module(f"{problem}.api").API()` and calls `setup_problem(config, device, logger)` → `training_loop` calls `problem.grid_sampler()` then `loss_fn(model, batch)`, checkpoints every `save_freq`, and logs to W&B if the config has a `tracking` section.
+
+**Problem contract** (`core/BaseProblemAPI.py`): each problem's `api.py` defines `class API(BaseProblemAPI)`. `setup_problem` must populate model, optimizer, `loss_fn(model, batch) -> (loss, metrics_dict)`, `grid_sampler() -> batch dict`, logger, via `_init_problem`. Set `metric_keys` for the metrics to record into history. Optional hooks are `post_process(history, run_dir)` and the classmethod `post_process_visualize(run_dir, config, device)`, which `pinn viz` calls.
+
+Per-problem layout (also what `pinn add` generates): `api.py`, `problem.py` (PDE and loss), `models.py`, `plot.py`, `utils.py`. `gray_scott/` additionally has `GINN/` (SIREN/NN models) and `manifold.py`.
+
+## Gotchas
+
+- Docs disagree with code in places. `API_GUIDE.md` describes a function-based `setup_problem(config, device)` returning a tuple, and `core/README.md` and `configs/README.md` use `compute_loss`, `problem_name` and `--config`. The actual contract is the class-based `BaseProblemAPI` and the `problem:` config key described above, so trust the code.
+- Root-level `train.py`, `visualize.py` and `add_problem.py` are older standalone scripts that duplicate the `pinn` commands.
+- `core.train.training_loop` catches all exceptions and prints them, so training errors may not propagate.
+- `outputs/`, `*.log`, `*.xml` and `data` are gitignored. `test0/` is an untracked scaffold-generated problem with a matching `configs/test0.yaml`.
+
+## Understand-Anything knowledge graph (`.ua/`)
+
+`.ua/knowledge-graph.json` is a generated graph of the repo, produced by the `understand-anything` plugin's `/understand` command. It was analyzed at commit `9ffda44` and holds 209 nodes, 284 edges, 7 layers and an 11-step tour. Use it for orientation (`/understand-chat`, `/understand-explain`, `/understand-dashboard`).
+
+- Committed: `knowledge-graph.json`, `meta.json` (analyzed commit hash), `fingerprints.json` (structural baseline for incremental updates), `config.json` (output language) and `.understandignore` (exclusion patterns).
+- Gitignored scratch: `.ua/intermediate/`, `.ua/tmp/` and `.ua/.trash-*/`.
+- Re-run `/understand` after significant changes. It updates incrementally from the commit hash in `meta.json`, and `--full` forces a rebuild.
+- Function and class summaries in the graph are mostly templated from names and signatures. The `calls` edges are sparse, and the `configures`, `deploys` and `documents` edges are inferred from file names.
