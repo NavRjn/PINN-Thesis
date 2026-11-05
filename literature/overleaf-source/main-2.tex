@@ -1,0 +1,175 @@
+\documentclass[runningheads]{llncs}
+%
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{subcaption}
+
+\begin{document}
+%
+\title{Recovering Multiple Solutions of Nonlinear PDEs with Physics-Informed Neural Network Ensembles}
+%
+\titlerunning{Multiple PINN Solutions}
+%
+\author{Naveen Rajan Selvaraj Kannammal\inst{1}}
+%
+\authorrunning{N. R. Selvaraj Kannammal}
+%
+\institute{Bachelor's practical work - JKU - K12334732\\
+\email{hello@navrjn.com}}
+%
+\maketitle
+%
+\begin{abstract}
+Physics-informed neural networks (PINNs) usually return a single solution, even when the underlying PDE has several. We study whether randomly initialized PINN ensembles can recover multiple solutions of nonlinear PDEs, and how reliably. On the 1D Bratu problem, where closed-form solutions exist, we validate every ensemble member against the analytic solution and report branch recovery and failures. We find that similar residual losses do not imply similar accuracy, and that the initialization scale strongly controls which branches are found and how often training fails. For a 2D reaction--diffusion problem we compare against finite-difference/Newton references and find that the ensemble recovers only one of the four reference solutions. A stationary Gray--Scott model with a latent variable is discussed qualitatively; it is not validated quantitatively.
+\keywords{Physics-informed neural networks \and Multiple solutions \and Bratu problem \and Deep ensembles \and Gray--Scott.}
+\end{abstract}
+%
+\section{Introduction}
+Physics-informed neural networks (PINNs) solve PDEs by minimizing the PDE residual of a neural network at collocation points \cite{raissi2019physics}. Many nonlinear PDEs have several, sometimes many, solutions for the same boundary data. A standard PINN is trained from one random initialization and ends in one local minimum of a non-convex loss, so it yields at most one of these solutions, and nothing in the loss tells us which one or whether others exist. Zou et al.\ proposed training an ensemble of PINNs from independent random initializations so that different members can converge to different solutions \cite{zou2025multiple}.
+
+\textbf{Research question.} \emph{How reliably can a randomly initialized PINN ensemble recover all solutions of a PDE with multiple solutions, and how accurate are the recovered solutions compared with reference solutions?}
+
+We organize the experiments around this question. (i) For the 1D Bratu problem, where the solutions are known in closed form, we check each ensemble member against the exact solution and count recovered branches and failures. (ii) We test how the initialization scale affects branch recovery. (iii) For a 2D nonlinear problem, we validate against numerical reference solutions. (iv) We describe a stationary Gray--Scott setup with a latent variable and what we can and cannot conclude from it.
+
+\section{Background}
+\subsection{PINNs and why multiplicity is a problem}
+A PINN represents $u_\theta(x)$ by a neural network and minimizes $\mathcal{L}(\theta)=\frac1N\sum_i r(x_i;u_\theta)^2$ for a PDE residual $r$, where derivatives are computed by automatic differentiation \cite{raissi2019physics}. If the PDE has solutions $u^{(1)},u^{(2)},\dots$, each is (up to approximation error) a global minimizer with $\mathcal{L}\approx 0$. Which one gradient descent reaches depends on the initialization $\theta_0$. A single run therefore samples one branch without any indication that others exist. Moreover, small residuals do not guarantee small solution error: the residual measures how well the equation is satisfied at the collocation points, whereas accuracy is the distance to a solution, and the two can differ by orders of magnitude depending on the conditioning of the PDE operator. We therefore always report errors against references, not only losses.
+
+\subsection{Random-initialization ensembles}
+Following \cite{zou2025multiple}, we train $M$ networks in parallel with independent random initializations. Distinct members may converge to distinct solutions. Recovery is judged by comparing members with reference solutions and counting how many land near each branch. Training pathologies such as loss imbalance \cite{wang2021understanding} and adaptive weighting \cite{mcclenny2023selfadaptive} are orthogonal and not studied here.
+
+\subsection{The Bratu problem}
+The 1D Bratu problem is
+\begin{equation}
+u''(x)+\lambda e^{u(x)}=0,\quad x\in(0,1),\qquad u(0)=u(1)=0 .
+\end{equation}
+Its solutions are
+\begin{equation}
+u_\theta(x)=-2\ln\frac{\cosh\!\big((x-\tfrac12)\theta/2\big)}{\cosh(\theta/4)},\qquad \theta=\sqrt{2\lambda}\,\cosh(\theta/4).
+\end{equation}
+The equation for $\theta$ has two roots for $0<\lambda<\lambda_c\approx 3.5138$, one root at $\lambda_c$ and none beyond. Hence there are two solutions (a ``lower'' and an ``upper'' branch) below the turning point, which makes the problem a standard test case for multiplicity. For $\lambda=1$ we obtain $\theta\approx1.5172$ and $\theta\approx10.9387$, with midpoint values $u(\tfrac12)\approx0.1405$ and $u(\tfrac12)\approx4.0915$.
+
+\subsection{A 2D nonlinear problem and stationary Gray--Scott}
+The 2D problem on $\Omega=(0,1)^2$ is
+\begin{equation}
+0.05\,\Delta u+u^2-2\sin(\pi x)\sin(\pi y)=0,\qquad u|_{\partial\Omega}=0 .
+\end{equation}
+We impose $u=0$ on $\partial\Omega$ exactly through the ansatz $u=x(1-x)y(1-y)\,\hat u(x,y)$ (cf.\ \cite{sukumar2022exact} for general geometries). The quadratic nonlinearity permits several solutions; we determine them numerically in Section~\ref{sec:2d}.
+
+The Gray--Scott system \cite{gray1984autocatalytic,pearson1993complex}
+\begin{align}
+\partial_t u &= D_u\Delta u-uv^2+F(1-u), &
+\partial_t v &= D_v\Delta v+uv^2-(F+k)v
+\end{align}
+forms patterns whose taxonomy was mapped in \cite{pearson1993complex}. \textbf{Important:} the implementation in this work does \emph{not} solve this time-dependent system. Its residual contains no $\partial_t$ terms; it is the \emph{stationary} problem $0=D_u\Delta u-uv^2+F(1-u)$, $0=D_v\Delta v+uv^2-(F+k)v$ on a $64\times64$ grid, discretized with finite differences. The network maps a spatial grid and a latent vector $z\sim\mathcal N(0,\sigma^2 I_{n_z})$ to $(u,v)$, so each $z$ selects a candidate steady state. The model is thus a generator of steady-state patterns, not a space--time solution. The latent-variable setup follows the idea of generating diverse solutions from a constraint-based neural field \cite{berzins2024geometry}. [TODO author: state the exact source of the Gray--Scott setup.]
+
+\section{Experiments}
+All experiments use the PyTorch code in the accompanying repository, run on CPU. Unless stated otherwise: an ensemble of $M=50$ networks (2 hidden layers of 50 tanh units; $\lambda$ is fed as an additional input), weights and biases initialized from $\mathcal N(0,\sigma^2)$, Adam with learning rate $10^{-3}$, 5000 iterations, 100 equispaced collocation points, evaluation on a separate 401-point grid, and one ensemble run (seed 0) per setting. A member counts as \emph{successful} if its relative $L^2$ error to the closest analytic branch is below 5\%; it is assigned to that branch. All 5000-iteration runs are \emph{not} fully converged (median final residuals are listed in Table~\ref{tab:bratu}).
+
+\subsection{Part 1: Reproduction and validation on the Bratu problem}
+We first reproduce the qualitative finding of random-initialization ensembles on Bratu. With a larger ensemble ($M=1000$, 20{,}000 iterations, $\sigma=1$, $\lambda=1$) the midpoint $u(\tfrac12)$ of the members settles on two values (Fig.~\ref{fig:umid}), with 935 members near $0.14$ and 65 near $4.1$, consistent with the analytic values $0.1405$ and $4.0915$. This is \emph{not} a comparison to published numbers: we did not have numerical reference values from the original papers, and we do not use any ``reference loss'' from the literature. Instead, we validate against the exact solution.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/1db/hist.png}
+        \caption{Final $u(0.5)$, $M=1000$.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/1db/umid.png}
+        \caption{$u(0.5)$ during training.}
+    \end{subfigure}
+    \caption{Bratu, $\lambda=1$, ensemble of 1000 members (earlier run, 20{,}000 iterations). Midpoint values cluster near the two analytic values $0.1405$ and $4.0915$. The plots show the midpoint only and do not quantify the error of the full profiles.}
+    \label{fig:umid}
+\end{figure}
+
+\subsection{Part 2: Initialization scale, accuracy and failures (Bratu)}
+We vary the initialization scale $\sigma\in\{0.5,1,2,3\}$ with $M=50$ members each. Table~\ref{tab:bratu} and Fig.~\ref{fig:bratuval} summarize the results; the exact analytic solution is the reference for all errors.
+
+\begin{table}[t]
+\centering
+\caption{Bratu, $\lambda=1$: branch recovery and accuracy by initialization scale $\sigma$ ($M=50$, 5000 Adam iterations, one run per row). Errors are relative $L^2$ to the closest analytic branch; ``failed'' means error above 5\%. Brackets: 95\% Wilson intervals for the upper-branch count out of 50.}
+\label{tab:bratu}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\sigma$ & lower & upper & failed & median residual & median $L^2$ error\\
+\midrule
+0.5 & 50 & 0 \;[0--0.07] & 0 & $3.7\times10^{-6}$ & $4.7\times10^{-5}$\\
+1 & 48 & 2 \;[0.01--0.13] & 0 & $1.5\times10^{-4}$ & $1.6\times10^{-4}$\\
+2 & 34 & 14 \;[0.17--0.42] & 2 & $3.9\times10^{-2}$ & $9.7\times10^{-4}$\\
+3 & 13 & 20 \;[0.28--0.54] & 17 & $1.4$ & $1.4\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/bratu_validation.png}
+\caption{Left: final residual loss versus error to the analytic solution for every ensemble member. Right: number of members per branch and failures, by initialization scale.}
+\label{fig:bratuval}
+\end{figure}
+
+\paragraph{Branch recovery depends strongly on $\sigma$.} Small $\sigma$ finds only the lower branch (0/50 upper at $\sigma=0.5$); larger $\sigma$ finds both branches (14/50 at $\sigma=2$, 20/50 at $\sigma=3$). The difference in upper-branch counts between $\sigma=0.5$ and $\sigma=2$ is significant (Fisher's exact test, $p=4\times10^{-5}$), and so is the difference between $\sigma=1$ and $\sigma=2$ ($p=0.002$). The price is more failures: 17/50 members fail at $\sigma=3$ versus 0/50 at $\sigma=0.5$ (Fisher's exact test, $p=3\times10^{-6}$). Counts are small and come from a single ensemble run per $\sigma$, so these tests describe members of one run, not run-to-run variability.
+
+\paragraph{Similar losses do not imply similar accuracy.} At $\sigma=2$, lower- and upper-branch members have indistinguishable residuals (medians $3.9\times10^{-2}$ and $3.6\times10^{-2}$; Mann--Whitney $p=0.58$) but errors that differ by a factor of about 24 ($1.7\times10^{-3}$ versus $7.1\times10^{-5}$; $p=7\times10^{-6}$). Across all members, residual and error are rank-correlated (Spearman $\rho=0.78$), but the relation depends on the branch and on $\sigma$ (Fig.~\ref{fig:bratuval}, left). Residual losses alone therefore cannot be used to compare accuracy between settings or implementations.
+
+\subsection{Part 1 continued: a 2D problem against numerical references}
+\label{sec:2d}
+We computed reference solutions with a second-order finite-difference discretization ($48\times48$ interior points) and Newton's method from 60 randomized initial guesses, keeping distinct converged solutions. This gave four solutions, with $u(\tfrac12,\tfrac12)\approx -1.07,\,3.08,\,1.94,\,2.18$. We then trained an ensemble of 20 networks (50 units, Adam, $10^{-3}$, 2000 iterations, 2000 random collocation points per step, $\sigma=1$ initialization). All 20 members converged to the first reference (negative, small amplitude; median relative $L^2$ error $5\times10^{-4}$, median residual $3\times10^{-5}$) and none to the other three. So, in this setup, random initialization recovers one of four known solutions. We make no claim about why. Candidate explanations are the ansatz, initialization scale and the basin of attraction, and these were not tested. Earlier figures of ensemble mean $\pm$ standard deviation for this problem were removed: a wide spread across members does not demonstrate multiple solutions, and we could not reproduce multiple solutions here.
+
+\subsection{Gray--Scott: stationary patterns and t-SNE}
+We trained the stationary Gray--Scott generator described above with $D_u=0.1$, $D_v=0.05$, $F=0.028$, $k=0.057$, $n_z=3$. Figure~\ref{fig:gs} shows generated patterns next to a figure from the literature. Since numerical reference arrays were not available to us, the comparison is visual only and does not establish quantitative agreement. [TODO author: state which paper the right-hand figure is from.]
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/original-render.png}\\[2pt]
+\includegraphics[width=0.75\textwidth]{figures/unified-render.png}
+\caption{Top: figure from the literature (source to be stated). Bottom: patterns generated by our stationary model for sampled latent vectors. Qualitative comparison only.}
+\label{fig:gs}
+\end{figure}
+
+\paragraph{What the t-SNE plot embeds.} Figure~\ref{fig:tsne} embeds \emph{generated output fields}, not intermediate network representations: for each sampled latent vector $z$, the $v$-field on the $64\times64$ grid is flattened to a $4096$-vector, and all such vectors are embedded with t-SNE (perplexity 30, fixed seed). It therefore visualizes similarity between output patterns in pixel space. It does not show a learned latent geometry or decision boundaries. Neighborhood relations in t-SNE are not distance-preserving, and cluster sizes and separations are not interpretable without further analysis. We only note that the embedding is continuous rather than cleanly clustered.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/tsne_manifold.png}
+\caption{t-SNE embedding of flattened generated $v$-fields (64$\times$64) for sampled latent vectors $z$ (perplexity 30).}
+\label{fig:tsne}
+\end{figure}
+
+We did not check whether generated patterns are accurate steady states against a numerical solver, nor whether they belong to known Gray--Scott pattern classes. Low residuals of the stationary equations do not imply that a pattern is dynamically reachable or stable, and we do not claim this either way. The effect of the latent dimension $n_z$ is an open experiment that has not yet been run in this work. [TODO author: compare $n_z$ values, e.g.\ 3 and 8 (both configs exist in the repository), using a quantitative measure such as residual statistics and pattern diversity.]
+
+\section{Limitations}
+(i) Single ensemble run per setting; no run-to-run variability, so the tests above are descriptive for one run. (ii) 5000 iterations do not reach convergence for larger $\sigma$. (iii) Bratu is validated at $\lambda=1$ only; the $\lambda$-conditioned variant is not evaluated against the analytic family. (iv) The 2D problem recovers a single reference branch, so the multiplicity claim is not supported there. (v) Gray--Scott is stationary, validated visually only, and $n_z$ was not varied. (vi) No wall-clock or compute comparison was performed.
+
+\section{Conclusion}
+On the 1D Bratu problem, random-initialization PINN ensembles recover both analytic solutions, and the initialization scale controls the trade-off between finding the rarer upper branch and failing to converge. Residual losses do not predict accuracy across branches, so comparing methods by loss alone is not sufficient. On the 2D problem, the ensemble recovers only one of four numerically computed solutions. For Gray--Scott, only a qualitative, stationary result is available, and the role of the latent dimension remains open.
+
+\bibliographystyle{splncs04}
+\bibliography{refs}
+
+\appendix
+\section{Hyperparameters of the experiments reported here}
+\begin{table}[h]
+\centering
+\caption{Settings used. The 1000-member Bratu run (Fig.~\ref{fig:umid}) and the Gray--Scott run are taken from the repository configuration files \texttt{configs/bratu.yaml} and \texttt{configs/gray\_scott.yaml}.}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Bratu (Part 2) & 2D PDE & Gray--Scott\\
+\midrule
+Ensemble / batch & 50 members & 20 members & batch of 10 latent samples\\
+Network & 2$\times$50 tanh & 2$\times$50 tanh & SIREN + positional enc.\\
+Optimizer, LR & Adam, $10^{-3}$ & Adam, $10^{-3}$ & Adam, $10^{-3}$\\
+Iterations & 5000 & 2000 & 20{,}000\\
+Init.\ scale $\sigma$ & 0.5, 1, 2, 3 & 1 & ---\\
+Residual & AD & AD & finite difference, $N=64$\\
+Hardware & CPU & CPU & [TODO author]\\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent Code for the reference validation: \texttt{experiments/bratu\_validation.py} and \texttt{experiments/pde2d\_validation.py} in the repository.
+\end{document}

@@ -10,3 +10,11 @@ data
 .ua/intermediate/
 .ua/tmp/
 .ua/.trash-*/
+
+# Generated / build artifacts
+__pycache__/
+node_modules/
+*.egg-info/
+literature/**/*.aux
+literature/**/*.blg
+literature/**/*.out

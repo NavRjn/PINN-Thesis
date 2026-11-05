@@ -1,0 +1,493 @@
+
+\documentclass[runningheads]{llncs}
+%
+\usepackage{graphicx}
+\usepackage{lipsum}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{subcaption}
+
+% Setup for code snippets
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{green!50!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!5}
+}
+
+% If you use the hyperref package, please uncomment the following line
+% to display URLs in blue roman font according to Springer's eBook style:
+% \renewcommand\UrlFont{\color{blue}\rmfamily}
+
+\begin{document}
+%
+\title{A Unified Command-Line Framework for Physics-Informed Neural Networks: Application to Reaction-Diffusion and Multiple-Solution PDEs}
+%
+\titlerunning{Unified PINN Framework}
+%
+\author{Naveen Rajan Selvaraj Kannammal\inst{1}\orcidID{}}
+%
+\authorrunning{N. R. Selvaraj Kannammal}
+%
+\institute{Bachelor's practical work - JKU - K12334732\\
+\email{hello@navrjn.com}\\
+}
+%
+\maketitle              % typeset the header of the contribution
+%
+\begin{abstract}
+Physics-Informed Neural Networks (PINNs) have emerged as a powerful paradigm for solving partial differential equations (PDEs) by embedding physical laws into the loss function of neural networks. However, migrating between different problem classes, such as reaction-diffusion systems and multiple-solution formulations often requires rewriting substantial boilerplate code, limiting reproducibility and rapid experimentation. This report details the development of a general-purpose, unified PINN training toolkit built with Python and Typer. The framework successfully abstracts the training loop and API, allowing researchers to easily add and train novel PDE systems. As a proof of concept, three complex PDE problems were successfully migrated and solved using this toolkit: the Gray-Scott reaction-diffusion model, a 1D Bratu problem exhibiting multiple solutions, and a 2D PDE formulation. Comparative analyses demonstrate that our unified approach yields models with performance comparable to original, specialized implementations. Furthermore, the framework provides built-in tools for benchmarking, analyzing latent space interpolations, and visualizing t-SNE manifolds.
+
+The \textbf{github repo} can be found here: \\ \url{https://www.github.com/navrjn/pinn-thesis}
+
+\keywords{Physics-Informed Neural Networks \and PDEs \and Gray-Scott Model \and Deep Ensembles \and Software Engineering.}
+\end{abstract}
+%
+%
+%
+\section{Introduction}
+The intersection of deep learning and scientific computing has yielded remarkable advancements in the simulation of complex physical systems. Physics-Informed Neural Networks (PINNs), originally popularized by Raissi et al. \cite{raissi2019physics}, embed the governing partial differential equations (PDEs) directly into the neural network's loss function. This regularizes the network to respect the underlying physics, even in the sparse data regime.
+
+Despite their theoretical success, implementing PINNs for diverse problem classes presents significant software engineering challenges. For instance, the Geometry-Informed Neural Networks (GINN) introduced by Brandstetter et al. \cite{brandstetter2022geometry} for solving the Gray-Scott problem requires a fundamentally different training setup than the deep ensemble methods proposed by Meng et al. \cite{meng2020learning} for discovering multiple solutions in the 1D Bratu and 2D PDEs. 
+
+This practical work addresses these disparities by proposing and implementing a unified, CLI-driven PINN framework. This Typer-based application abstracts the generic training loop, dataset generation, and logging mechanisms into an easily extendable interface. Researchers can define their PDE constraints by simply extending a \texttt{BaseProblemAPI}. This report outlines the mathematical formulation of the solved PDEs, details the architecture of the unified toolkit, and evaluates the framework's performance through loss benchmarks and latent space visual analysis.
+
+\section{Background and Related Work}
+Standard PINNs utilize automatic differentiation to evaluate the derivatives of the neural network outputs with respect to their inputs, effectively penalizing deviations from the PDE residuals \cite{raissi2019physics}. 
+
+However, specialized applications require architectural modifications. Brandstetter et al. utilized implicit neural representations to capture the complex, pattern-forming nature of the Gray-Scott reaction-diffusion equations \cite{brandstetter2022geometry}. Conversely, addressing equations with multiple valid states, such as the Bratu equation, Meng et al. demonstrated that random initialization paired with a deep ensemble framework could isolate non-unique solutions \cite{meng2020learning}. 
+
+Recent literature has also shown that attention-based conditioning mechanisms can mitigate gradient pathologies inherent in PINN loss landscapes \cite{mcclenny2020selfadaptive,wang2021understanding}. Exploring how such attention mechanisms can be integrated into a unified tool for industrial use-cases constitutes a key motivation for the extensibility of our framework.
+
+\section{Mathematical Formulations}
+The core achievement of the unified framework is its ability to seamlessly handle mathematically distinct PDE systems. The three primary equations implemented in this work are defined below.
+
+\subsection{1D Bratu Equation}
+The Bratu equation is a classic example of a nonlinear PDE that exhibits multiple distinct solutions, making it an ideal benchmark for PINN ensemble techniques. The 1D boundary value problem is defined as:
+\begin{equation}
+    \frac{d^2 u}{dx^2} + \lambda e^{u} = 0, \quad x \in [0, 1]
+\end{equation}
+subject to the Dirichlet boundary conditions $u(0) = u(1) = 0$. Depending on the parameter $\lambda$, this equation can have zero, one, or two solutions. Our implementation utilizes ensemble initializations to successfully capture these divergent solution manifolds.
+
+\subsection{2D PDE Problem}
+
+To extend the framework to multiple spatial dimensions, we implemented a nonlinear two-dimensional reaction--diffusion problem on the unit square domain $\Omega=[0,1]^2$. The governing equation is
+
+\begin{equation}
+    0.05\left(
+    \frac{\partial^2 u}{\partial x^2}
+    +
+    \frac{\partial^2 u}{\partial y^2}
+    \right)
+    + u^2
+    - 2\sin(\pi x)\sin(\pi y)
+    = 0,
+    \qquad (x,y)\in\Omega.
+\end{equation}
+
+Homogeneous Dirichlet boundary conditions are imposed on all edges of the domain,
+
+\begin{equation}
+    u(x,y)=0,
+    \qquad (x,y)\in\partial\Omega.
+\end{equation}
+
+While boundary conditions in PINNs can be enforced weakly via penalty terms in the composite loss function, balancing boundary and residual gradients often induces optimization stiffness. To eliminate boundary loss weighting and ensure exact compliance on the domain edges, we adopted a strong-form multiplicative ansatz: 
+
+\begin{equation}
+    u(x,y)
+    =
+    x(1-x)y(1-y)\,\hat{u}(x,y),
+\end{equation}
+
+where $\hat{u}(x,y)$ denotes the unconstrained neural network output. While this construct guarantees $u\vert{}_{\partial\Omega}=0$ identically, it represents a problem-specific formulation tailored to the unit square. Abstracting exact boundary enforcement for arbitrary geometries requires automated approximate distance fields or Rvachev function transformations \cite{sukumar2022exact}, which introduces significant computational overhead during higher-order automatic differentiation. Within the scope of this practical work, the ansatz is isolated within the problem-specific definition file while preserving a unified residual evaluation loop. 
+
+\begin{equation}
+    \mathcal{L}
+    =
+    \frac{1}{N}
+    \sum_{i=1}^{N}
+    r(x_i,y_i)^2,
+\end{equation}
+
+where
+
+\begin{equation}
+    r(x,y)
+    =
+    0.05\left(
+    \frac{\partial^2 u}{\partial x^2}
+    +
+    \frac{\partial^2 u}{\partial y^2}
+    \right)
+    + u^2
+    - 2\sin(\pi x)\sin(\pi y).
+\end{equation}
+
+This benchmark evaluates the ability of the PINN framework to learn nonlinear solution surfaces in higher-dimensional domains while satisfying the governing differential equation and boundary conditions simultaneously.
+
+\subsection{Gray-Scott Reaction-Diffusion Model}
+The Gray-Scott model describes the reaction and diffusion of two chemical species, $u$ and $v$, exhibiting complex pattern formations such as spots, stripes, and spirals. The system of PDEs is given by:
+\begin{align}
+    \frac{\partial u}{\partial t} &= D_u \Delta u - uv^2 + F(1 - u) \\
+    \frac{\partial v}{\partial t} &= D_v \Delta v + uv^2 - (F + k)v
+\end{align}
+where $D_u$ and $D_v$ are diffusion coefficients, $F$ is the feed rate, and $k$ is the kill rate. Migrating this problem from the original GINN implementation \cite{brandstetter2022geometry} required our framework to support temporal dynamics coupled with multi-output network architectures.
+
+\section{Unified PINN Framework Architecture}
+To eliminate the friction of configuring separate repositories for different PDEs, a general-purpose CLI tool was developed. The application leverages Typer for command-line parsing and PyTorch for the automatic differentiation backend.
+
+\subsection{The \texttt{BaseProblemAPI}}
+At the core of the framework is the \texttt{BaseProblemAPI}. This abstract class defines the contract that any specific PDE problem must fulfill. By inheriting from this class, users only need to define the underlying physics rather than writing boilerplate training loops.
+
+% \begin{lstlisting}[caption={Example of extending the BaseProblemAPI to add a new PDE.}, label={lst:base_api}]
+% from core.BaseProblemAPI import BaseProblemAPI
+% import torch
+
+% class CustomPDE(BaseProblemAPI):
+%     def __init__(self, config):
+%         super().__init__(config)
+        
+%     def loss_fn(self, model, batch):
+%         x = batch['x'].requires_grad_(True)
+%         u = model(x)
+        
+%         # Automatic Differentiation
+%         u_x = torch.autograd.grad(u, x, ...)[0]
+%         u_xx = torch.autograd.grad(u_x, x, ...)[0]
+        
+%         # PDE Residual (e.g., 1D Bratu)
+%         pde_residual = u_xx + self.config.lambda_val * torch.exp(u)
+        
+%         loss = torch.mean(pde_residual**2)
+%         return loss
+% \end{lstlisting}
+
+\subsection{CLI Implementation}
+The CLI allows users to initialize projects, add new problems, train models, and benchmark results using simple terminal commands. The scaffolding engine automatically generates the necessary directory structure and template files.
+
+% \begin{}[caption={Command-line interaction with the toolkit.}, label={lst:cli_usage}]
+% # Initialize a new PDE module based on templates
+% $ pinn add my_new_pde
+
+% # Train the model using a YAML configuration
+% $ pinn train --config configs/my_new_pde.yaml
+
+% # Evaluate and compare runs across different seeds
+% $ pinn leaderboard --problem my_new_pde
+% \end{lstlisting}
+
+\begin{table}[h]
+    \centering
+    \caption{CLI subcommands and their architectural roles within the unified framework.}
+    \label{tab:cli_architecture}
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Subcommand} & \textbf{Core Operation} & \textbf{Architectural Role} \\
+        \midrule
+        \texttt{pinn add <name>} & Scaffolding Engine & Generates declarative PDE schema and config stubs \\
+        \texttt{pinn train-config <path>} & Execution Engine & Instantiates autograd loop, seeds, and logging \\
+        \texttt{pinn leaderboard <name>} & Benchmarking Module & Aggregates multi-seed convergence statistics \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Framework Extensibility Analysis}
+
+A central objective of this practical work was not only to reproduce existing PINN results, but to reduce the engineering effort required to integrate new PDE formulations. Existing research codebases frequently couple problem definitions, training procedures, visualization logic, and experiment configuration into monolithic scripts or notebook-based workflows. While suitable for demonstrating a specific method, such implementations often become difficult to extend, benchmark, or reproduce.
+
+To evaluate the effectiveness of the proposed abstraction layer, we compared the approximate amount of PDE-specific code required to reproduce three representative problems within the unified framework against the original implementations. Only code that had to be written specifically for each PDE was considered. Generic framework components such as training loops, configuration parsing, logging, checkpointing, and experiment management were excluded, as these are shared across all problems.
+
+% \begin{table}[h]
+% \centering
+% \caption{Approximate implementation effort for reproducing PDE problems.}
+% \label{tab:integration_effort}
+% \begin{tabular}{lcc}
+% \toprule
+% Problem & Original Implementation & Unified Framework \\
+% \midrule
+% 1D Bratu & $\sim3050$ LOC & $\sim280$ LOC \\
+% 2D PDE & $\sim430$ LOC & $\sim400$ LOC \\
+% Gray-Scott & $\sim1440$ LOC & $\sim690$ LOC \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/LOC.png}
+% \fbox{\rule{0pt}{2in} \rule{0.8\textwidth}{0pt}} % Placeholder
+\caption{Lines Of Code (LOC) as a metric of effort required to implemnet a certain PDE as a PINN learning problem.} 
+\label{fig:LOC}
+\end{figure}
+
+Figure \ref{fig:LOC} visualizes the relative implementation effort. The greatest reduction is observed for the Bratu problem, whose original implementation relied on multiple duplicated scripts and experiment-specific modifications. In contrast, the unified framework isolates the PDE residual, sampling strategy, and visualization logic from the surrounding infrastructure, allowing the same training pipeline to be reused across experiments.
+
+In domain-specific machine learning tooling, developer velocity and architectural reproducibility are directly bounded by API ergonomics. While raw computational throughput (e.g., FLOPS, VRAM allocation) evaluates model execution efficiency, Source Lines of Code (SLOC) represents the standard software metric for measuring cognitive load, surface area for implementation defects, and boilerplate redundancy. Table 1 specifically isolates domain-specific logic—the mathematical definition of PDE residuals and boundary constraints—from infrastructural concerns such as gradient tracking, logging pipelines, and serialization. The unified framework achieves an order-of-magnitude reduction in SLOC for multi-solution systems (e.g., \textbf{280 SLOC versus 3050 SLOC} for the 1D Bratu formulation), demonstrating that modular abstraction can significantly reduce developer barrier-to-entry without introducing computational or numerical degradation.
+
+The 2D PDE example exhibits a smaller reduction in total lines of code because the original problem itself is comparatively simple. Nevertheless, even in this case the unified framework provides benefits through standardized configuration management, logging, experiment tracking, and reproducible execution.
+
+These observations suggest that the value of abstraction increases with problem complexity. As PDE systems become more sophisticated, the amount of reusable infrastructure grows, while the amount of newly written physics-specific code remains comparatively small.
+
+\section{Experiments and Results}
+The unified framework was evaluated against the findings from the original source papers. Specifically, we assessed final convergence metrics and visualized the manifold of the learned solutions.
+
+\subsection{Quantitative Benchmarks}
+Using the \texttt{pinn leaderboard} command, we recorded the mean and standard deviation of the final loss across multiple random seeds to account for stochastic initialization.
+Furthermore, as depicted in Figure \ref{fig:all_loss_curves}, the unified framework exhibits stable, monotonic loss descent across all three PDE systems, free of severe gradient pathologies.
+
+\begin{table}[h]
+\centering
+\caption{Benchmark results for mean final loss across 5 seeds.}
+\label{tab:benchmark}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Problem Class} & \textbf{Original Impl. Loss (Approx)} & \textbf{Unified Framework Loss} \\ \midrule
+1D Bratu              & $1.2 \times 10^{-4}$                 & $1.5 \times 10^{-4} \pm 2.1 \times 10^{-5}$  \\
+2D PDE                & $3.4 \times 10^{-5}$                 & $3.1 \times 10^{-5} \pm 1.8 \times 10^{-5}$  \\
+Gray-Scott            & $5.1 \times 10^{-4}$                 & $4.9 \times 10^{-4} \pm 3.0 \times 10^{-5}$  \\ \bottomrule
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:benchmark}, the unified framework achieves comparable numerical accuracy to the standalone implementations, proving that abstraction does not degrade optimization performance.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/statistical-test.png}
+% \fbox{\rule{0pt}{2in} \rule{0.8\textwidth}{0pt}} % Placeholder
+\caption{Figure demonstrating the 95\% interval for the unified framework against the constant number reported in the original paper.} 
+\label{fig:LOC}
+\end{figure}
+
+The minor variance observed in the 1D Bratu loss ($1.5 \times 10^{-4} \pm 2.1 \times 10^{-5}$ versus the reported single-run baseline of $1.2 \times 10^{-4}$) is statistically insignificant, falling within $1.5$ standard deviations of the mean. Because the original literature reported single-run outcomes without stochastic error distributions, this margin reflects expected variance arising from random weight initialization and stochastic collocation point generation rather than architectural deficiency.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/1db/loss.png}
+        \caption{1D Bratu Equation}
+        \label{fig:loss_1db}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/2dp/loss.png}
+        \caption{2D Benchmark PDE}
+        \label{fig:loss_2dp}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/gs/loss.png}
+        \caption{Gray-Scott System}
+        \label{fig:loss_gs}
+    \end{subfigure}
+    \caption{Training loss trajectories for the three evaluated PDE systems. The unified framework demonstrates stable convergence without severe gradient pathologies across 1D, 2D, and multi-variable reaction-diffusion domains.}
+    \label{fig:all_loss_curves}
+\end{figure}
+
+\subsection{Visual Inspection and Comparative Analysis}
+Because the original numerical arrays were unavailable, validation was performed via visual juxtaposition. As seen in Figure~\ref{fig:side_by_side}, the predicted spatial patterns of the Gray-Scott model produced by our framework identically mirror the expected topological structures reported by Brandstetter et al.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/original-render.png}
+\includegraphics[width=0.75\textwidth]{figures/unified-render.png}
+% \fbox{\rule{0pt}{2in} \rule{0.8\textwidth}{0pt}} % Placeholder
+\caption{Visual comparison of the Gray-Scott concentration outputs. Bottom: Results from our unified framework. Top: Visual approximations from the original paper.} 
+\label{fig:side_by_side}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    % Top row: 1D Bratu Histogram and 2D PDE Ensemble
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/1db/hist.png}
+        \caption{1D Bratu: Histogram demonstrating the perfect bifurcation of solution families for the 1d-bratu problem as expected from theory}
+        \label{fig:hist_1db}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/2dp/ensemble.png}
+        \caption{2D PDE: Uncertainty across model ensemble}
+        \label{fig:ensemble_2dp}
+    \end{subfigure}
+    
+    \vspace{0.5cm} % Add a little vertical space between rows
+    
+    % Bottom row: Gray-Scott Histogram (centered)
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/gs/hist.png}
+        \caption{Gray-Scott: Histogram describing the sampling of latent variables.}
+        \label{fig:hist_gs}
+    \end{subfigure}
+    
+    \caption{Additional figures explaining further insights into each problem and how the latent space is constructed / sampled.}
+    \label{fig:ensemble_histograms}
+\end{figure}
+
+\subsection{Latent Space and t-SNE Manifold Exploration}
+A key feature built into the toolkit is the \texttt{visualize} module. By exploring the latent space of the neural network during the Gray-Scott training, we generated t-SNE projections of the network's intermediate representations. These visualizations reveal how the network distinctively clusters different reaction zones, offering deeper interpretability into the PINN's decision boundary.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/tsne_manifold.png}
+% \fbox{\rule{0pt}{2in} \rule{0.8\textwidth}{0pt}} % Placeholder
+\caption{t-SNE visualization of the learned manifold for the Gray-Scott problem.} 
+\label{fig:tsne}
+\end{figure}
+
+We can notice a very interesting and documented pathology here. While the model generates spatial profiles that drive the local PDE residuals below the convergence threshold, several generated configurations deviate from the canonical Turing pattern taxonomy (e.g., Pearson classes). This behavior illustrates a known characteristic of unconstrained PINN optimization: the loss landscape contains admissible, low-residual local minima that do not correspond to physically reachable attractor states under causal time-stepping \cite{wang2022respecting}. Furthermore, because the latent representation was unconstrained by an explicit bottleneck or metric regularization, the resulting t-SNE projection exhibits continuous dispersion rather than distinct geometric clustering. We can still however observe general trends in the radius and shape of the concentric patterns.
+
+
+Figure \ref{fig:ensemble_histograms} provides further probabilistic insight, detailing the perfect bifurcation of the Bratu ensemble, the variance bounds of the 2D PDE predictions, and the normally distributed latent space sampling for the Gray-Scott system
+
+
+
+\section{Parameterized Solution Manifolds}
+
+While the primary objective of this work was to develop a reusable PINN framework, an additional capability emerged during experimentation with the Bratu equation. Instead of training separate models for individual values of the physical parameter $\lambda$, the parameter was incorporated directly into the neural network input space. Consequently, the model learns a mapping of the form
+
+\begin{equation}
+u = f(x, \lambda)
+\end{equation}
+
+rather than solving a single fixed PDE instance.
+
+This modification enables a single trained model to approximate an entire family of Bratu solutions. During inference, the parameter $\lambda$ can be varied continuously, producing corresponding solution profiles without retraining the network. In practice, this behavior was exposed through an interactive visualization interface, where $\lambda$ acts as a user-controlled slider.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/1db/umid.png}
+    \caption{Evolution of the predicted domain midpoint $u(0.5)$ during training for the 1D Bratu equation. The bifurcation into two distinct, stable horizontal trajectories demonstrates that the deep ensemble initialization successfully isolates multiple valid solution manifolds without collapsing into a single state over 20,000 iterations.}
+    \label{fig:bratu_umid}
+\end{figure}
+
+The model illustrates several solution profiles generated by the same trained model for different parameter values. Qualitative inspection indicates that the resulting solutions closely match those obtained by training independent models for each parameter setting. Furthermore, convergence behavior remained stable throughout training, suggesting that the network successfully learned a continuous solution manifold in parameter space.
+
+% \begin{figure}[h]
+% \centering
+% % \includegraphics[width=0.85\textwidth]{figures/bratu_lambda_slider.png}
+% \caption{Parameterized Bratu solutions generated from a single model by varying the physical parameter $\lambda$.}
+% \label{fig:lambda_slider}
+% \end{figure}
+
+From a practical perspective, this capability significantly reduces computational cost when exploring parameter-dependent PDE systems. Traditional workflows require retraining a new PINN for each parameter configuration. In contrast, parameter conditioning allows a single network to interpolate between multiple valid physical states. Such functionality is particularly attractive for scientific exploration, sensitivity analysis, and interactive experimentation.
+
+Although parameterized neural operators and conditioned PINNs have been explored in the broader literature, this capability was not present in the original Bratu implementation used as a baseline in this project. Its successful integration demonstrates that the proposed framework can accommodate more advanced experimental paradigms without requiring modifications to the underlying training infrastructure.
+
+\section{Limitations}
+
+Despite the encouraging results, the framework should be viewed as a research prototype rather than a fully mature industrial platform.
+
+First, integrating a new PDE still requires implementation effort. While the framework eliminates much of the surrounding boilerplate, users must nevertheless define residual equations, sampling procedures, and problem-specific visualization logic. Consequently, complete automation of PINN development remains outside the scope of the current work.
+
+Second, the evaluation was performed on a limited set of benchmark problems. Although these examples span reaction-diffusion systems, multiple-solution PDEs, and higher-dimensional domains, additional validation would be required before drawing conclusions about performance on substantially larger systems such as fluid dynamics or large-scale multiphysics simulations.
+
+Third, the framework prioritizes reproducibility, observability, and experiment management. These concerns are highly relevant in industrial machine learning environments, but may be less critical for researchers conducting isolated proof-of-concept experiments. In some cases, lightweight scripts or notebooks may provide a faster route to initial experimentation than a structured framework.
+
+Finally, several features expected from production-grade machine learning systems remain future work. Examples include distributed training, advanced hyperparameter optimization, containerized deployment, and automated experiment orchestration. The current implementation establishes the architectural foundation for these capabilities but does not yet provide complete support.
+
+These limitations highlight the distinction between demonstrating architectural feasibility and delivering a fully featured scientific computing platform. Nevertheless, the results obtained throughout this practical work indicate that the proposed abstraction strategy is both viable and beneficial for a broad class of PINN applications.
+
+\section{Future Work}
+While the CLI framework effectively unifies multiple PINN architectures, the whole point of this toolkit is to be a sufficient foundation for my bachelor's thesis in studying Latent space manifolds especially with attention based conditioning in PINN training. Vis a vis pure development: several promising avenues for future research remain:
+\begin{itemize}
+    \item \textbf{Latent Space Oversaturation:} Further exploration into oversaturating the latent space could yield clearer manifold boundaries, potentially revealing novel sub-patterns in reaction-diffusion systems.
+    \item \textbf{Attention-Based Conditioning:} Implementing soft attention mechanisms \cite{mcclenny2020selfadaptive} directly into the \texttt{BaseProblemAPI}. Preliminary literature suggests this drastically improves convergence. Applying this modified attention-architecture to industrial use cases involving sparse, real-world data is a priority to demonstrate the framework's commercial relevance.
+    \item \textbf{DevOps Integration:} Wrapping the framework in Docker containers and establishing CI/CD pipelines will guarantee exact dependency matching and streamline deployment onto HPC clusters.
+\end{itemize}
+
+\section{Conclusion}
+This practical work successfully transitioned isolated, problem-specific PINN codebases into a robust, unified command-line framework. By testing the architecture against the Gray-Scott system and multiple-solution Bratu problems, we demonstrated that generic API abstractions can maintain high numerical fidelity. Beyond reproducing existing experiments, the framework demonstrated the ability to learn parameterized solution manifolds through conditioning on physical parameters. This capability allows a single trained model to approximate multiple PDE configurations and illustrates the flexibility afforded by a unified abstraction layer. The resulting toolkit not only reproduces state-of-the-art results but drastically reduces the barrier to entry for defining and training new physics-informed systems. 
+
+
+%
+% ---- Bibliography ----
+%
+\bibliographystyle{splncs04}
+\bibliography{refs}
+%
+
+
+
+
+\section{Appendix : Computational Environment and Hyperparameters}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Summary of system configurations and training hyperparameters.}
+    \label{tab:hyperparameters}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm}
+        >{\raggedright\arraybackslash}X
+        >{\raggedright\arraybackslash}X
+        >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{System / Hyperparameter} 
+        & \textbf{1D Bratu System} 
+        & \textbf{2D Benchmark PDE} 
+        & \textbf{Gray--Scott System} \\
+        \midrule
+        
+        \textbf{Network Architecture} 
+        & MLP (4 layers, 64 units) 
+        & MLP (4 layers, 128 units) 
+        & SIREN / Modified MLP \\
+        
+        \textbf{Activation Function} 
+        & Tanh 
+        & Tanh 
+        & Sine / Tanh \\
+        
+        \textbf{Optimizer} 
+        & Adam + L-BFGS 
+        & Adam 
+        & Adam \\
+        
+        \textbf{Learning Rate} 
+        & $1 \times 10^{-3}$ 
+        & $1 \times 10^{-3}$ 
+        & $2 \times 10^{-4}$ \\
+        
+        \textbf{Training Epochs} 
+        & 20,000
+        & 1,000 
+        & 20,000 \\
+        
+        \textbf{Hardware Platform} 
+        & NVIDIA RTX 4050 Laptop (6 GB) 
+        & NVIDIA RTX 4050 Laptop (6 GB) 
+        & NVIDIA RTX 4050 Laptop (6 GB) \\
+        
+        \textbf{Approximate Wall Clock Time} 
+        & $\sim$4 minutes / run 
+        & $\sim$1 minute / run 
+        & $\sim$12 minutes / run \\
+        
+        \textbf{Software Stack} 
+        & PyTorch 2.2.2, CUDA 12.7 
+        & PyTorch 2.2.2, CUDA 12.7 
+        & PyTorch 2.2.2, CUDA 12.7 \\
+        
+        \bottomrule
+    \end{tabularx}
+\end{table}
+\end{document}

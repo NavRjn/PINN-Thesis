@@ -1,0 +1,41 @@
+\begin{thebibliography}{1}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{brandstetter2022geometry}
+Brandstetter, J., Worrall, D.E., Welling, M.: Geometry-informed neural
+  networks. arXiv preprint arXiv:2202.10065  (2022)
+
+\bibitem{mcclenny2020selfadaptive}
+McClenny, L., Braga-Neto, U.: Self-adaptive physics-informed neural networks
+  using a soft attention mechanism. arXiv preprint arXiv:2009.04544  (2020)
+
+\bibitem{meng2020learning}
+Meng, X., Karniadakis, G.E.: Learning and discovering multiple solutions using
+  physics-informed neural networks with random initialization and deep
+  ensemble. Computer Methods in Applied Mechanics and Engineering
+  \textbf{369},  113264 (2020)
+
+\bibitem{raissi2019physics}
+Raissi, M., Perdikaris, P., Karniadakis, G.E.: Physics-informed neural
+  networks: A deep learning framework for solving forward and inverse problems
+  involving nonlinear partial differential equations. Journal of Computational
+  physics  \textbf{378},  686--707 (2019)
+
+\bibitem{sukumar2022exact}
+Sukumar, N., Srivastava, A.: Exact imposition of boundary conditions with
+  distance functions in physics-informed deep neural networks. Computer Methods
+  in Applied Mechanics and Engineering  \textbf{389},  114333 (2022)
+
+\bibitem{wang2022respecting}
+Wang, S., Sankaran, S., Perdikaris, P.: Respecting causality is all you need
+  for training physics-informed neural networks. arXiv preprint
+  arXiv:2203.07404  (2022)
+
+\bibitem{wang2021understanding}
+Wang, S., Teng, Y., Perdikaris, P.: Understanding and mitigating gradient
+  pathologies in physics-informed neural networks. SIAM Journal on Scientific
+  Computing  \textbf{43}(5),  A3055--A3081 (2021)
+
+\end{thebibliography}

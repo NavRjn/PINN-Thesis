@@ -1,0 +1,15 @@
+{
+ "n_fd_branches": 4,
+ "n": 20,
+ "iters": 2000,
+ "seconds": 537.1791212558746,
+ "success_rate": 1.0,
+ "per_branch_recovered": [
+  20,
+  0,
+  0,
+  0
+ ],
+ "median_err": 0.0005229055739910074,
+ "median_loss": 3.225014006602578e-05
+}
