@@ -82,3 +82,13 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 - 🔴 Larger `w_grad` (1e-3) or soft clip (1e-2) did not stop the flattening.
 - 🟡 Runs with `n_z=8, sigma=1, w_div=5e-4, seed 0` are deterministic: identical metrics in several saved runs and in my rerun.
 - 🔴 `outputs/gray_scott/*` saves a checkpoint every `save_freq` iterations: 124 MB per default run (400 files). Use a large `training.save_freq` when running many.
+
+## Gray-Scott: authors' notebook vs this repo (replicated with `experiments/gs_notebook_replica.py`)
+
+- 🟡 The GINN repo has no Gray-Scott weights: its only checkpoint (`checkpoints/GINN-model.pt`) is the geometry model. The GS notebooks hold code and plots, no weights.
+- 🔴 Notebook training cell (verbatim): `z = torch.randn(bz, nz)` is drawn ONCE with seed 0 (10 fixed latent codes), lr 1e-2, 1000 iterations, nz=1, `grad_norms /= 64`. This repo resamples z every iteration, lr 1e-3, 20k its, `/32`, nz=3 and sigma=2. So the repo asks for a continuum of solutions; the notebook only 10 patterns.
+- 🟢 Replica reproduces the notebook's logged loss order (1.5e-5 vs 1.05e-5 at iteration 1000).
+- 🔴 The notebook's 1000-iteration stop hides the collapse: the same run collapses to uniform by ~3000 iterations (lr 1e-2).
+- 🟢 Fixed z + lr 1e-3: patterns persist; diversity grows with nz (0.03 / 0.13 / 0.19 for nz 1 / 3 / 8).
+- 🔴 But with fixed z the network is only a solution at the trained codes: residual at 32 new codes is 3.5e-3 / 3.9e-2 / 9.6e-2 (nz 1 / 3 / 8) vs ~1e-5 at trained codes.
+- 🟡 Resampled z + lr 1e-3 collapses at all tested nz/sigma unless a diversity term (residual then ~1e-3) or a narrow latent spread (little diversity) is used.

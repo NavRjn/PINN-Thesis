@@ -24,7 +24,7 @@
 \maketitle
 %
 \begin{abstract}
-Physics-informed neural networks (PINNs) usually return a single solution, even when the underlying PDE has several. We study whether randomly initialized PINN ensembles recover multiple solutions of nonlinear PDEs, how accurately, and how this depends on the setup. On the 1D Bratu problem, where closed-form solutions exist, we validate every ensemble member against the analytic solution. With the initialization of the original study, the fraction of members on the rarer upper branch is $6\%$, matching the $6.2\%$ published by Zou et al. The initialization scale controls how many upper-branch solutions are found; the failures that come with large scales disappear with longer training. Similar residual losses do not imply similar accuracy: at equal loss, errors differ by a factor of about 27 between branches. For a 2D reaction--diffusion problem we compute ten reference solutions by finite differences and Newton's method, but our ensemble recovers only two of them. A stationary Gray--Scott generator with a latent vector produces more diverse patterns as the latent dimension grows (1, 3, 8), but these patterns do not solve the stationary equations to the accuracy of a numerical solver and are not steady states of the time-dependent system.
+Physics-informed neural networks (PINNs) usually return a single solution, even when the underlying PDE has several. We study whether randomly initialized PINN ensembles recover multiple solutions of nonlinear PDEs, how accurately, and how this depends on the setup. On the 1D Bratu problem, where closed-form solutions exist, we validate every ensemble member against the analytic solution. With the initialization of the original study, the fraction of members on the rarer upper branch is $6\%$, matching the $6.2\%$ published by Zou et al. The initialization scale controls how many upper-branch solutions are found; the failures that come with large scales disappear with longer training. Similar residual losses do not imply similar accuracy: at equal loss, errors differ by a factor of about 27 between branches. For a 2D reaction--diffusion problem we compute ten reference solutions by finite differences and Newton's method, but our ensemble recovers only two of them. For a stationary Gray--Scott generator, training with latent codes resampled in every iteration collapses to the trivial uniform solution. Training on a fixed set of ten latent codes, as in the original setup, keeps the patterns, and their diversity grows with the latent dimension (0.03, 0.13, 0.19 for $n_z=1,3,8$); but the patterns solve the equations only at the trained codes (residual $10^{-5}$, versus $10^{-3}$--$10^{-1}$ at new codes) and are not steady states of the time-dependent system.
 \keywords{Physics-informed neural networks \and Multiple solutions \and Bratu problem \and Deep ensembles \and Gray--Scott.}
 \end{abstract}
 %
@@ -159,7 +159,7 @@ We trained the stationary Gray--Scott generator described above with $D_u=0.1$, 
 
 \begin{table}[t]
 \centering
-\caption{Gray--Scott generator, 3 seeds per $n_z$ (mean $\pm$ s.d.), 3000 iterations. Diversity: mean RMS distance of each $v$ pattern to its nearest neighbour among 32 samples. Last row: time-stepped reference patterns. The last two models are a longer run of $n_z=8$ (20{,}000 iterations, one seed) and a saved earlier run with $n_z=3$, $\sigma=2$, no diversity term (20{,}000 iterations).}
+\caption{Gray--Scott generator with latent codes resampled in every iteration and diversity term $5\times10^{-4}$, 3 seeds per $n_z$ (mean $\pm$ s.d.), 3000 iterations. Diversity: mean RMS distance of each $v$ pattern to its nearest neighbour among 32 samples. Last row: time-stepped reference patterns. The last two models are a longer run of $n_z=8$ (20{,}000 iterations, one seed) and a saved earlier run with $n_z=3$, $\sigma=2$, no diversity term (20{,}000 iterations).}
 \label{tab:gs}
 \scriptsize
 \begin{tabular}{@{}lcccc@{}}
@@ -211,6 +211,24 @@ $n_z=8$, $\sigma=1$, diversity term $5\times10^{-4}$ & persists & 0.48 & $1.8\ti
 \end{tabular}
 \end{table}
 
+\paragraph{Fixed latent codes (the setup of the original notebook).} In the public notebook that accompanies \cite{berzins2024geometry} the ten latent codes are drawn once and kept fixed, the learning rate is $10^{-2}$, and training stops after 1000 iterations (we read this from the notebook; the web fetch was not a full verification). We replicated its training cell with our own code. With these settings our residual after 1000 iterations, $1.5\times10^{-5}$, is of the order of the $1.05\times10^{-5}$ logged in the notebook, but continuing the same run to 3000 iterations also collapses to the uniform field. Resampling the codes in every iteration, as our repository does, collapses in the same way. With fixed codes and learning rate $10^{-3}$ the patterns persist (Table~\ref{tab:gsfixed}). Diversity grows with the latent dimension, from $0.03$ ($n_z=1$) to $0.13$ ($n_z=3$) and $0.19$ ($n_z=8$), and the residual at the trained codes stays at about $10^{-5}$. However, the residual at 32 new latent codes is $3.5\times10^{-3}$, $3.9\times10^{-2}$ and $9.6\times10^{-2}$: the network reproduces ten patterns but is not a generator of solutions over the latent space, and the larger the latent dimension, the worse the generalization. Fixed codes with $n_z=8$ therefore give diverse patterns at the trained codes only.
+
+\begin{table}[t]
+\centering
+\caption{Gray--Scott with ten fixed latent codes ($\sigma=1$, lr $10^{-3}$, 3000 iterations, 3 seeds, mean). ``trained'': the ten training codes; ``new'': 32 unseen codes.}
+\label{tab:gsfixed}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & residual (trained) & diversity (trained) & residual (new) & diversity (new)\\
+\midrule
+$n_z=1$ & $9\times10^{-6}$ & 0.03 & $3.5\times10^{-3}$ & 0.03\\
+$n_z=3$ & $1.3\times10^{-5}$ & 0.13 & $3.9\times10^{-2}$ & 0.23\\
+$n_z=8$ & $1.9\times10^{-5}$ & 0.19 & $9.6\times10^{-2}$ & 0.29\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \paragraph{What the figures show.} Figure~\ref{fig:gs} shows one latent sample evaluated on grids of $64,128,256,512$ points (columns), $u$ in the top and $v$ in the bottom row; it does \emph{not} show different latent samples, and it illustrates that the network is a continuous field that can be evaluated at any resolution. The top panel is a figure from the literature [TODO author: state which paper]. It shows a different pattern, so the comparison is purely visual and does not establish agreement. [TODO author: state which run produced Fig.~\ref{fig:gs} and Fig.~\ref{fig:tsne}.]
 
 \begin{figure}[t]
@@ -234,7 +252,7 @@ $n_z=8$, $\sigma=1$, diversity term $5\times10^{-4}$ & persists & 0.48 & $1.8\ti
 (i) Five ensembles per setting for the Bratu $\sigma$ sweep, but a single ensemble for the longer-training, $\lambda$ and 2D experiments; tests pooled over members of one ensemble are descriptive. (ii) Our network differs from the one in \cite{zou2025multiple} in details (we feed $\lambda$ as input), and the 2D ensemble (60 networks, 6000 iterations) is much smaller than the published one (500 networks, 30{,}000 iterations), so the 2-of-10 result is not a statement about the method. (iii) The published numbers we compare with were read from the paper (Table~1 and Section~3.1 verbatim; the 2D problem and the number of patterns [TODO author: verify]). (iv) For Gray--Scott we have no published numerical reference; the time-stepped reference is our own, with one initial-condition family and an explicit scheme. Our generators are not steady states, and it is open whether a different loss weighting would fix this. (v) No wall-clock or compute comparison with a classical solver was performed.
 
 \section{Conclusion}
-On the 1D Bratu problem, random-initialization PINN ensembles recover both analytic solutions, and the fraction on the rarer upper branch matches the published value (about 6\% at $\sigma=1$). Larger initialization scales find the upper branch more often; the failures they cause are largely a matter of training length. Residual losses do not predict accuracy across branches (about 27$\times$ error difference at similar loss), so comparing methods by loss alone is not sufficient. On the 2D problem there are ten reference solutions, but our ensemble recovers only two, so recovering all solutions is not automatic. For Gray--Scott, a larger latent dimension gives more diverse patterns, but the generated patterns are not accurate steady states.
+On the 1D Bratu problem, random-initialization PINN ensembles recover both analytic solutions, and the fraction on the rarer upper branch matches the published value (about 6\% at $\sigma=1$). Larger initialization scales find the upper branch more often; the failures they cause are largely a matter of training length. Residual losses do not predict accuracy across branches (about 27$\times$ error difference at similar loss), so comparing methods by loss alone is not sufficient. On the 2D problem there are ten reference solutions, but our ensemble recovers only two, so recovering all solutions is not automatic. For Gray--Scott, resampled latent codes collapse to the uniform solution; with fixed codes a larger latent dimension gives more diverse patterns, but only at the trained codes, and the patterns are not accurate steady states.
 
 \bibliographystyle{splncs04}
 \bibliography{refs}
