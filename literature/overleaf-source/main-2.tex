@@ -65,7 +65,7 @@ The Gray--Scott system \cite{gray1984autocatalytic,pearson1993complex}
 \partial_t u &= D_u\Delta u-uv^2+F(1-u), &
 \partial_t v &= D_v\Delta v+uv^2-(F+k)v
 \end{align}
-forms patterns whose taxonomy was mapped in \cite{pearson1993complex}. \textbf{Important:} the implementation in this work does \emph{not} solve this time-dependent system. Its residual contains no $\partial_t$ terms; it is the \emph{stationary} problem $0=D_u\Delta u-uv^2+F(1-u)$, $0=D_v\Delta v+uv^2-(F+k)v$ on a $64\times64$ periodic grid, discretized with finite differences. The network maps a spatial grid and a latent vector $z\sim\mathcal N(0,\sigma^2 I_{n_z})$ to $(u,v)$, so each $z$ selects a candidate steady state. The latent-variable setup follows the idea of generating diverse solutions from a constraint-based neural field \cite{berzins2024geometry}. [TODO author: state the exact source of the Gray--Scott setup.]
+forms patterns whose taxonomy was mapped in \cite{pearson1993complex}. \textbf{Important:} the implementation in this work does \emph{not} solve this time-dependent system. Its residual contains no $\partial_t$ terms; it is the \emph{stationary} problem $0=D_u\Delta u-uv^2+F(1-u)$, $0=D_v\Delta v+uv^2-(F+k)v$ on a $64\times64$ periodic grid, discretized with finite differences. The network maps a spatial grid and a latent vector $z\sim\mathcal N(0,\sigma^2 I_{n_z})$ to $(u,v)$, so each $z$ selects a candidate steady state. The setup follows the reaction--diffusion experiment in Appendix~B.1 of \cite{berzins2024geometry}: the stationary equations on a $64\times64$ periodic grid, two SIREN networks (hidden widths 256 and 128), a latent variable for diverse solutions, and a loss term that rewards non-zero gradients to avoid the uniform solution. [TODO author: verify these details against the appendix; we read them from a summary of the paper.]
 
 \section{Experiments}
 All experiments use the PyTorch code in the accompanying repository (hardware in the appendix). For Bratu, unless stated otherwise: an ensemble of $M=50$ networks (2 hidden layers of 50 tanh units; the input is $(x,\lambda)$ and $u=x(1-x)\,\mathrm{NN}$), weights and biases from $\mathcal N(0,\sigma^2)$, Adam with learning rate $10^{-3}$, 100 equispaced collocation points, evaluation on a separate 401-point grid. A member counts as \emph{successful} if its relative $L^2$ error to the closest analytic branch is below 5\%; it is assigned to that branch, otherwise it \emph{failed}. Confidence intervals are 95\% Wilson intervals. The differences to the setup of \cite{zou2025multiple} are that we feed $\lambda$ to the network and use biases drawn from the same normal distribution as the weights; we did not try to match every detail.
@@ -186,6 +186,30 @@ time-stepped reference & $4.8\times10^{-9}$ & 0.04 & 0.12 & 7.0\\
 \end{figure}
 
 Three observations follow. (i) The diversity of the generated patterns increases with the latent dimension, from $0.16$ ($n_z=1$) to $0.43$ ($n_z=3$) and $0.54$ ($n_z=8$); this is consistent across seeds. (ii) None of the generators solves the stationary equations accurately: residuals are about $10^{-3}$, whereas the time-stepped reference has $5\times10^{-9}$. The patterns are also not steady states of the time-dependent system: after 1000 steps $v$ has changed by about 100\% of its norm, for the reference only by 4\%. Longer training (20{,}000 iterations) did not lower the residual. In the loss, the residual competes with a term that rewards large gradients and with the diversity term, and without the latter ($n_z=3$, saved run) the generator collapses to an almost uniform field with tiny residual ($8\times10^{-8}$, diversity $0.001$). A small loss therefore says little about whether a useful pattern was found. (iii) The generated patterns are much coarser than the reference (dominant wavenumber 1--2 versus 7).
+
+\paragraph{Why do patterns disappear? Training dynamics.} The uniform field is an exact solution of the stationary equations, so the loss has a trivial global minimum with residual zero. The only term that opposes it rewards large gradients, is capped (at weight $10^{-4}$ in the default setting) and is therefore small. We tracked contrast (standard deviation of $v$ over pixels), residual and diversity during training (Table~\ref{tab:gsfail}). The default configuration of the repository ($n_z=3$, $\sigma=2$, run through the command-line tool for 20{,}000 iterations) starts with patterns but flattens smoothly to a uniform field (contrast $0.09\to0.001$ within about 8000 iterations, final residual $7\times10^{-8}$). With a narrow latent distribution ($n_z=1$, or $n_z=3$ with $\sigma=0.5$) the patterns persist with contrast about $0.11$, but the generated patterns then hardly differ from each other (diversity $0.02$). A ten times larger learning rate ($10^{-2}$) first keeps the patterns, then a loss spike (around iteration 2250) throws the model into the uniform state; at that moment the pattern state still had the \emph{lower} total loss, so this is an optimization instability and not the optimum. Increasing the gradient-reward weight to $10^{-3}$ or using a soft clip with weight $10^{-2}$ did not prevent the flattening. Only the diversity term gives high contrast and diversity together, at the price of a residual of about $10^{-3}$. Finally, even the persistent patterns are not steady states: their residual ($10^{-5}$) is four orders of magnitude above that of the time-stepped reference, and they change by about 100\% in 1000 time steps.
+
+\begin{table}[t]
+\centering
+\caption{Gray--Scott training outcomes (one seed each, $w_\mathrm{grad}=10^{-4}$, lr $10^{-3}$ unless stated). Contrast: std.\ of $v$ over pixels; the reference has $0.10$.}
+\label{tab:gsfail}
+\scriptsize
+\begin{tabular}{@{}p{5.2cm}p{2.5cm}p{1.2cm}p{1.4cm}p{1.6cm}@{}}
+\toprule
+Setting & outcome & contrast & residual & diversity\\
+\midrule
+$n_z=1$, $\sigma=1$, 3000 its & persists & 0.11 & $6\times10^{-6}$ & 0.018\\
+$n_z=1$, $\sigma=1$, lr $10^{-2}$ & collapse after spike & 0.0005 & $4\times10^{-6}$ & 0.0\\
+$n_z=3$, $\sigma=0.5$, 4000 its & persists & 0.10 & $9\times10^{-6}$ & 0.022\\
+$n_z=3$, $\sigma=1$, 4000 its & slow flattening & 0.04 & $3\times10^{-5}$ & 0.040\\
+$n_z=3$, $\sigma=2$ (default), 20k its & flattens to uniform & 0.001 & $7\times10^{-8}$ & 0.0004\\
+$n_z=3$, $\sigma=1$, $w_\mathrm{grad}=10^{-3}$ & slow flattening & 0.03 & $2\times10^{-4}$ & 0.028\\
+$n_z=3$, $\sigma=2$, soft clip, $w_\mathrm{grad}=10^{-2}$ & slow flattening & 0.02 & $3\times10^{-4}$ & 0.023\\
+$n_z=8$, $\sigma=1$, $w_\mathrm{grad}=10^{-3}$ & slow flattening & 0.02 & $2\times10^{-4}$ & 0.020\\
+$n_z=8$, $\sigma=1$, diversity term $5\times10^{-4}$ & persists & 0.48 & $1.8\times10^{-3}$ & 0.58\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{What the figures show.} Figure~\ref{fig:gs} shows one latent sample evaluated on grids of $64,128,256,512$ points (columns), $u$ in the top and $v$ in the bottom row; it does \emph{not} show different latent samples, and it illustrates that the network is a continuous field that can be evaluated at any resolution. The top panel is a figure from the literature [TODO author: state which paper]. It shows a different pattern, so the comparison is purely visual and does not establish agreement. [TODO author: state which run produced Fig.~\ref{fig:gs} and Fig.~\ref{fig:tsne}.]
 

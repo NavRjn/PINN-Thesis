@@ -62,3 +62,23 @@ Per-problem layout (also what `pinn add` generates): `api.py`, `problem.py` (PDE
 - `bratu_validation.py`, `pde2d_validation.py`, `gs_validation.py` run reference-validated experiments; `make_report_assets.py` builds the report figures and `experiments/results/report_numbers.json`. Results live in `experiments/results/` (small, committed).
 - Use the conda env `ginn_o_311_gpu` (torch 2.2.2, CUDA, RTX 4050 6 GB) for GPU runs: `--device cuda`, and set `KMP_DUPLICATE_LIB_OK=TRUE`. Base python has CPU-only torch. Gray-Scott is ~7x faster on the GPU; Bratu is only modestly faster. Do not run many heavy jobs at once: the laptop has 16 GB RAM and background shells get killed under memory pressure.
 - Do not `rm` in shell commands here; write to fresh directories instead.
+
+## Reporting convention (user request)
+
+Write every finding, insight or general point as a bullet that starts with 🟢 (good / works), 🔴 (bad / fails / problem) or 🟡 (neutral, caveat, unverified, trade-off). Add a short explanation only when the point is not self-evident.
+
+## Source papers
+
+See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 GINN (arXiv 2402.14009) is the main source for Gray-Scott; Zou et al. (arXiv 2503.06320) for Bratu / 2D PDE. Never clone their repos; fetch single files only.
+
+## Gray-Scott findings (code in `gray_scott/` is the user's and is untouched; `experiments/gs_validation.py` only imports it)
+
+- 🟢 The repo's setup matches GINN App. B.1 (D/N² scaling equals D_v=1.2e-5, D_u=2D_v; SIREN 256/128, w0=3, periodic 64×64 FD).
+- 🔴 `pinn train gray_scott.yaml` (default: nz=3, sigma=2, lr 1e-3, no diversity term, 20k its) collapses to the uniform field (contrast 0.09→0.001, final loss ~7e-8); same in all 20+ saved runs without `w_div`. The uniform field is an exact solution, so the stationary loss has a trivial global minimum.
+- 🔴 Two collapse modes: smooth flattening when the latent spread is large (sigma·sqrt(nz) ≳ 1), and a loss-spike collapse at lr 1e-2 (the notebook value); at the spike the pattern state still had the lower total loss, so it is an optimization instability.
+- 🟢 Patterns persist (contrast ~0.11, residual ~1e-5) with a narrow latent distribution (nz=1, sigma=1, or nz=3, sigma=0.5, lr 1e-3).
+- 🟡 Those persistent runs have almost no diversity between samples (0.02), and are not steady states (residual 1e-5 vs 5e-9 for time-stepped reference; ~100% change in 1000 Euler steps).
+- 🟡 `w_div=5e-4` gives high contrast and diversity (0.5) but residual ~1.5e-3.
+- 🔴 Larger `w_grad` (1e-3) or soft clip (1e-2) did not stop the flattening.
+- 🟡 Runs with `n_z=8, sigma=1, w_div=5e-4, seed 0` are deterministic: identical metrics in several saved runs and in my rerun.
+- 🔴 `outputs/gray_scott/*` saves a checkpoint every `save_freq` iterations: 124 MB per default run (400 files). Use a large `training.save_freq` when running many.

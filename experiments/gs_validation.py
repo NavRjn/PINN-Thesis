@@ -28,6 +28,7 @@ gs_utils = import_module("gray_scott.utils")
 
 OUT = ROOT / "experiments" / "results"
 DEV = "cpu"
+DYN = []
 N = 64
 D1, D2, FR, KR = 0.1, 0.05, 0.028, 0.057
 
@@ -106,10 +107,18 @@ def load_run(run_dir):
     return m, cfg
 
 
-def train(nz, iters, seed, sigma, w_div, w0, bz=10, lr=1e-3):
+def quick(model, nz, sigma, k=16):
+    u, v = generate(model, nz, sigma, k, 5)
+    r1, r2 = rhs(u, v)
+    flat = v.reshape(len(v), -1)
+    d = np.sqrt(((flat[:, None] - flat[None]) ** 2).mean(-1)); np.fill_diagonal(d, np.inf)
+    return dict(residual=float((r1 ** 2 + r2 ** 2).mean()), v_std=float(v.std(axis=(1, 2)).mean()), diversity=float(d.min(1).mean()))
+
+
+def train(nz, iters, seed, sigma, w_div, w0, bz=10, lr=1e-3, w_grad=1e-4, softclip=False, eval_every=0):
     cfg = yaml.safe_load(open(ROOT / "configs" / "gray_scott.yaml"))
     cfg["model"]["nz"] = nz
-    cfg["training"].update(sigma=sigma, w_div=w_div, bz=bz, n=iters, seed=seed)
+    cfg["training"].update(sigma=sigma, w_div=w_div, bz=bz, n=iters, seed=seed, w_grad=w_grad, use_softclip=softclip, lr=lr)
     torch.manual_seed(seed); np.random.seed(seed)
     prob = gs_problem.ProblemDefinition(cfg, torch.device(DEV))
     model = gs_models.init_model("SIREN+POSENC", True, nz=nz, nx=2, w0_initial=w0).to(DEV)
@@ -120,6 +129,9 @@ def train(nz, iters, seed, sigma, w_div, w0, bz=10, lr=1e-3):
         batch = prob.grid_sampler()
         loss, m = prob.loss_fn(model, batch)
         opt.zero_grad(); loss.backward(); opt.step()
+        if eval_every and (i % eval_every == 0 or i == iters - 1):
+            q = quick(model, nz, sigma); q["it"] = i; q["obj"] = m["obj"]; q["grad"] = m["grad"]; DYN.append(q)
+            print("   dyn", json.dumps({k: (round(v, 6) if isinstance(v, float) else v) for k, v in q.items()}), flush=True)
         if i % 100 == 0 or i == iters - 1:
             log.append((i, m["obj"], m["div"])); print(nz, i, f"obj={m['obj']:.3e}", f"{time.time()-t:.0f}s", flush=True)
     model.eval()
@@ -138,6 +150,11 @@ def main():
     ap.add_argument("--w_div", type=float, default=5e-4)
     ap.add_argument("--w0", type=float, default=3.0)
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--w_grad", type=float, default=1e-4)
+    ap.add_argument("--softclip", action="store_true")
+    ap.add_argument("--eval_every", type=int, default=0)
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
     global DEV
     DEV = a.device
@@ -155,11 +172,13 @@ def main():
         print(json.dumps(s)); json.dump(s, open(OUT / f"gs_eval_{Path(a.run).name}.json", "w"), indent=1)
     else:
         for nz in a.nz:
-            model, log, secs = train(nz, a.iters, a.seed, a.sigma, a.w_div, a.w0)
+            DYN.clear()
+            model, log, secs = train(nz, a.iters, a.seed, a.sigma, a.w_div, a.w0, lr=a.lr, w_grad=a.w_grad, softclip=a.softclip, eval_every=a.eval_every)
             u, v = generate(model, nz, a.sigma, a.k, 123)
             s, res, drift = metrics(u, v)
             s.update(nz=nz, sigma=a.sigma, iters=a.iters, seed=a.seed, w_div=a.w_div, train_seconds=secs, final_obj=log[-1][1])
-            tag = f"nz{nz}_it{a.iters}_seed{a.seed}"
+            tag = f"nz{nz}_it{a.iters}_seed{a.seed}" + a.tag
+            s.update(lr=a.lr, w_grad=a.w_grad, softclip=a.softclip, dynamics=list(DYN))
             print(json.dumps(s))
             json.dump(s, open(OUT / f"gs_latentdim_{tag}.json", "w"), indent=1)
             np.savez_compressed(OUT / f"gs_latentdim_{tag}.npz", v=v[:16].astype(np.float16), res=res, drift=drift,
