@@ -149,7 +149,7 @@ def bratu_big():
     r = dict(np.load(f)); n = len(r["umid"])
     up = int((r["umid"] > 3).sum())
     c = counts(r)
-    NUM["bratu_big"] = dict(n=n, u_gt3=up, ratio=up / n, ci=wilson(up, n), **c, median_res=float(np.median(r["res"])),
+    NUM["bratu_big"] = dict(u_gt3=up, ratio=up / n, ci=wilson(up, n), **c, median_res=float(np.median(r["res"])),
                             median_err=float(np.median(r["err"])), paper_ratio_N1_50x50=0.062)
     fig, ax = plt.subplots(figsize=(4.4, 3.2))
     ax.hist(r["umid"], bins=60, color="C0")
@@ -199,7 +199,7 @@ def gray_scott():
     if ref.exists():
         out["reference"] = json.load(open(ref))
     NUM["gray_scott"] = out
-    npzs = sorted(glob.glob(str(RES / "gs_latentdim_nz*_it*_seed0.npz")))
+    npzs = sorted(glob.glob(str(RES / "gs_latentdim_nz*_it3000_seed0.npz")))
     if npzs:
         fig, axs = plt.subplots(len(npzs) + 1, 6, figsize=(9, 1.6 * (len(npzs) + 1)))
         rv = np.load(RES / "gs_reference_v.npz")["v"].astype(float)

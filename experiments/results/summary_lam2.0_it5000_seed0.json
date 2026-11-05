@@ -1,0 +1,14 @@
+{
+ "2.0": {
+  "n": 50,
+  "success_rate": 0.98,
+  "branch0": 25,
+  "branch1": 24,
+  "failures": 1,
+  "median_res": 0.019662875682115555,
+  "median_err_ok": 0.00043361730058677495,
+  "median_err_all": 0.00045811684685759246,
+  "spearman_res_err": 0.6424489795918368,
+  "seconds": 160.7234218120575
+ }
+}
