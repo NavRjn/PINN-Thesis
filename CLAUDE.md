@@ -47,3 +47,12 @@ Per-problem layout (also what `pinn add` generates): `api.py`, `problem.py` (PDE
 - Gitignored scratch: `.ua/intermediate/`, `.ua/tmp/` and `.ua/.trash-*/`.
 - Re-run `/understand` after significant changes. It updates incrementally from the commit hash in `meta.json`, and `--full` forces a rebuild.
 - Function and class summaries in the graph are mostly templated from names and signatures. The `calls` edges are sparse, and the `configures`, `deploys` and `documents` edges are inferred from file names.
+
+## Report (`literature/overleaf-source/`) — definitive version
+
+- **`main-2.tex` is the definitive report source.** Edit and compile this file, not `main.tex`.
+- `main.tex` is the old, framework-centric version pulled from Overleaf (CLI/BaseProblemAPI/LOC framing). Treat it as obsolete and do not merge content back from it, except to look up the author's own facts (e.g. hardware: RTX 4050 laptop, PyTorch 2.2.2) that `main-2.tex` marks `[TODO author]`.
+- `python literature/ol.py pull` overwrites `main.tex` and `refs.bib` with the Overleaf copies, which is how the good version was lost once. Do not pull without backing up `main-2.tex` and `refs.bib` first. `ol.py build` compiles `main.tex`, not `main-2.tex`.
+- `refs.bib` must be the verified one that `main-2.tex` cites (keys `zou2025multiple`, `berzins2024geometry`, `mcclenny2023selfadaptive`, `gray1984autocatalytic`, `pearson1993complex`, ...).
+- Build (from `literature/overleaf-source/`): `pdflatex main-2 && bibtex main-2 && pdflatex main-2 && pdflatex main-2` gives `main-2.pdf`.
+- Supervisor scope: PINNs for 1D/2D PDEs with non-unique solutions; Part 1 compares to published results, Part 2 is open experiments (latent dimension). No CLI/API/LOC content. See `literature/.supervisor-remarks.md`, `tasks.md`, `to-do.md`.

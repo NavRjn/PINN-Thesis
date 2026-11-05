@@ -1,0 +1,44 @@
+\begin{thebibliography}{1}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{berzins2024geometry}
+Berzins, A., Radler, A., Volkmann, E., Sanokowski, S., Hochreiter, S.,
+  Brandstetter, J.: Geometry-informed neural networks (2024)
+
+\bibitem{gray1984autocatalytic}
+Gray, P., Scott, S.K.: Autocatalytic reactions in the isothermal, continuous
+  stirred tank reactor: Isolas and other forms of multistability. Chemical
+  Engineering Science  \textbf{39}(6),  1087--1097 (1984)
+
+\bibitem{mcclenny2023selfadaptive}
+McClenny, L.D., Braga-Neto, U.M.: Self-adaptive physics-informed neural
+  networks. Journal of Computational Physics  \textbf{474},  111722 (2023)
+
+\bibitem{pearson1993complex}
+Pearson, J.E.: Complex patterns in a simple system. Science
+  \textbf{261}(5118),  189--192 (1993)
+
+\bibitem{raissi2019physics}
+Raissi, M., Perdikaris, P., Karniadakis, G.E.: Physics-informed neural
+  networks: A deep learning framework for solving forward and inverse problems
+  involving nonlinear partial differential equations. Journal of Computational
+  Physics  \textbf{378},  686--707 (2019)
+
+\bibitem{sukumar2022exact}
+Sukumar, N., Srivastava, A.: Exact imposition of boundary conditions with
+  distance functions in physics-informed deep neural networks. Computer Methods
+  in Applied Mechanics and Engineering  \textbf{389},  114333 (2022)
+
+\bibitem{wang2021understanding}
+Wang, S., Teng, Y., Perdikaris, P.: Understanding and mitigating gradient
+  pathologies in physics-informed neural networks. SIAM Journal on Scientific
+  Computing  \textbf{43}(5),  A3055--A3081 (2021)
+
+\bibitem{zou2025multiple}
+Zou, Z., Wang, Z., Karniadakis, G.E.: Learning and discovering multiple
+  solutions using physics-informed neural networks with random initialization
+  and deep ensemble (2025)
+
+\end{thebibliography}
