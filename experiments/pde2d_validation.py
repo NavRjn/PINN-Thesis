@@ -20,7 +20,7 @@ models = import_module("2d_pde.models")
 EPS = 0.05
 
 
-def fd_branches(M=48, tries=60, seed=0):
+def fd_branches(M=48, tries=400, seed=0):
     h = 1.0 / (M + 1)
     xs = np.linspace(h, 1 - h, M)
     X, Y = np.meshgrid(xs, xs, indexing="ij")
@@ -31,16 +31,22 @@ def fd_branches(M=48, tries=60, seed=0):
     rng = np.random.default_rng(seed)
     sols = []
     for k in range(tries):
-        amp = rng.uniform(-3, 3)
-        u = (amp * np.sin(np.pi * X) * np.sin(np.pi * Y) * (1 + 0.5 * rng.standard_normal())).ravel()
-        if k % 3 == 0:
-            u = (amp * np.sin(2 * np.pi * X) * np.sin(np.pi * Y)).ravel()
-        for _ in range(60):
+        # random smooth start: a few low sine modes with random signs/amplitudes
+        u = np.zeros_like(X)
+        for p in range(1, 4):
+            for q in range(1, 4):
+                u += rng.normal(0, 3.0 / (p * q)) * np.sin(p * np.pi * X) * np.sin(q * np.pi * Y)
+        u = u.ravel()
+        for _ in range(80):
             F = EPS * (L @ u) + u ** 2 - f.ravel()
             J = EPS * L + sp.diags(2 * u)
             du = spl.spsolve(J.tocsc(), -F)
-            u = u + du
-            if np.linalg.norm(du) < 1e-10:
+            t = 1.0
+            n0 = np.linalg.norm(F)
+            while t > 1e-3 and np.linalg.norm(EPS * (L @ (u + t * du)) + (u + t * du) ** 2 - f.ravel()) > n0:
+                t *= 0.5  # damped Newton
+            u = u + t * du
+            if np.linalg.norm(t * du) < 1e-10:
                 break
         F = EPS * (L @ u) + u ** 2 - f.ravel()
         if np.linalg.norm(F) / np.sqrt(F.size) < 1e-8:
@@ -89,6 +95,8 @@ if __name__ == "__main__":
     ap.add_argument("--iters", type=int, default=3000)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--n_domain", type=int, default=2000)
+    ap.add_argument("--refs_only", action="store_true")
     ap.add_argument("--out", default=str(ROOT / "experiments" / "results"))
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -97,14 +105,17 @@ if __name__ == "__main__":
           "max|u|:", [round(float(np.abs(r).max()), 3) for r in refs],
           "u(.5,.5):", [round(float(r[len(xs) // 2, len(xs) // 2]), 3) for r in refs])
     t = time.time()
-    model, loss = train_ensemble(a.n, a.units, a.std, a.iters, a.lr, a.seed)
+    np.savez(out / "pde2d_fd_references.npz", xs=xs, refs=np.stack(refs))
+    if a.refs_only:
+        raise SystemExit
+    model, loss = train_ensemble(a.n, a.units, a.std, a.iters, a.lr, a.seed, a.n_domain)
     errs = evaluate(model, xs, refs)
     best = errs.min(1); br = errs.argmin(1)
     ok = best < 0.05
-    s = dict(n_fd_branches=len(refs), n=a.n, iters=a.iters, seconds=time.time() - t,
+    s = dict(std=a.std, n_domain=a.n_domain, n_fd_branches=len(refs), fd_umid=[float(r[len(xs)//2, len(xs)//2]) for r in refs], n=a.n, iters=a.iters, seconds=time.time() - t,
              success_rate=float(ok.mean()),
              per_branch_recovered=[int(((br == b) & ok).sum()) for b in range(len(refs))],
              median_err=float(np.median(best)), median_loss=float(np.median(loss)))
     print(json.dumps(s))
-    json.dump(s, open(out / f"summary_2d_it{a.iters}_seed{a.seed}.json", "w"), indent=1)
-    np.savez(out / f"pde2d_it{a.iters}_seed{a.seed}.npz", errs=errs, loss=loss)
+    json.dump(s, open(out / f"summary_2d_n{a.n}_std{a.std}_it{a.iters}_seed{a.seed}.json", "w"), indent=1)
+    np.savez(out / f"pde2d_n{a.n}_std{a.std}_it{a.iters}_seed{a.seed}.npz", errs=errs, loss=loss)

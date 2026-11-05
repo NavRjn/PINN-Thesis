@@ -52,7 +52,7 @@ def run(lam, n, std, units, iters, lr, seed, device="cpu"):
         opt.step()
     # final evaluation on a dense grid (independent of the training grid)
     xd = torch.linspace(0, 1, 401).reshape(-1, 1)
-    xde = xd.repeat(n, 1, 1).requires_grad_(True)
+    xde = xd.repeat(n, 1, 1).to(device).requires_grad_(True)
     u = model(xde, lam_t)
     ux = torch.autograd.grad(u, xde, torch.ones_like(u), create_graph=True)[0]
     uxx = torch.autograd.grad(ux, xde, torch.ones_like(ux), create_graph=True)[0]
@@ -91,6 +91,7 @@ if __name__ == "__main__":
     ap.add_argument("--iters", type=int, default=5000)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default=str(ROOT / "experiments" / "results"))
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -99,7 +100,7 @@ if __name__ == "__main__":
     allres = {}
     for std in a.stds:
         t = time.time()
-        r = run(a.lam, a.n, std, a.units, a.iters, a.lr, a.seed)
+        r = run(a.lam, a.n, std, a.units, a.iters, a.lr, a.seed, device=a.device)
         s = summarize(r); s["seconds"] = time.time() - t
         print(f"std={std}", json.dumps(s))
         allres[str(std)] = s

@@ -1,0 +1,26 @@
+{
+ "2.0": {
+  "n": 50,
+  "success_rate": 1.0,
+  "branch0": 36,
+  "branch1": 14,
+  "failures": 0,
+  "median_res": 0.004006033763289452,
+  "median_err_ok": 0.00041647814214229584,
+  "median_err_all": 0.00041647814214229584,
+  "spearman_res_err": 0.5716686674669869,
+  "seconds": 987.8236496448517
+ },
+ "3.0": {
+  "n": 50,
+  "success_rate": 0.98,
+  "branch0": 25,
+  "branch1": 24,
+  "failures": 1,
+  "median_res": 0.16721779108047485,
+  "median_err_ok": 0.0008156840922310948,
+  "median_err_all": 0.0008663396583870053,
+  "spearman_res_err": 0.37363745498199274,
+  "seconds": 867.6310567855835
+ }
+}
