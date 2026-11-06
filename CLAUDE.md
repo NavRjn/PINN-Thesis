@@ -74,7 +74,7 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 ## Gray-Scott findings (code in `gray_scott/` is the user's and is untouched; `experiments/gs_validation.py` only imports it)
 
 - 🟢 The repo's setup matches GINN App. B.1 (D/N² scaling equals D_v=1.2e-5, D_u=2D_v; SIREN 256/128, w0=3, periodic 64×64 FD).
-- 🔴 `pinn train gray_scott.yaml` (default: nz=3, sigma=2, lr 1e-3, no diversity term, 20k its) collapses to the uniform field (contrast 0.09→0.001, final loss ~7e-8); same in all 20+ saved runs without `w_div`. The uniform field is an exact solution, so the stationary loss has a trivial global minimum.
+- 🔴 `pinn train gray_scott.yaml` (default: nz=3, sigma=2, lr 1e-3, no diversity term, 20k its) collapses to the uniform field (contrast 0.09→0.001, final loss ~7e-8); same in all 20+ saved runs without `w_div`. (Corrected 2026-11-06) Exact uniform solution is only (u,v)=(1,0); at F=0.028,k=0.057 (just past a saddle-node, 4(F+k)^2-F=9e-4) the collapsed models sit at a near-solution (u~0.46, v~0.18, residual 2.7e-4, loss 7e-8), which has lower loss than any pattern (1e-5).
 - 🔴 Two collapse modes: smooth flattening when the latent spread is large (sigma·sqrt(nz) ≳ 1), and a loss-spike collapse at lr 1e-2 (the notebook value); at the spike the pattern state still had the lower total loss, so it is an optimization instability.
 - 🟢 Patterns persist (contrast ~0.11, residual ~1e-5) with a narrow latent distribution (nz=1, sigma=1, or nz=3, sigma=0.5, lr 1e-3).
 - 🟡 Those persistent runs have almost no diversity between samples (0.02), and are not steady states (residual 1e-5 vs 5e-9 for time-stepped reference; ~100% change in 1000 Euler steps).
@@ -99,3 +99,14 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 - 🔴 Related collapse reports: sCM-PINN (physics-informed consistency models) reports "coefficient mode collapse" to simple residual-minimizing solutions; GINN says "architecture and initialization are critical" and needs an anti-uniform term.
 - 🟡 Other lines: HomPINN / deflation (discrete multiple solutions), multihead latent embeddings of solution families (conditioned on initial conditions), DiffNet (data-free generator, diversity only from conditioning inputs).
 - 🟡 Hypothesis (untested): for Gray-Scott the stationary solutions are probably isolated up to translation, so a continuous latent has no continuum of solutions to represent; fixed-code success and fresh-code failure would then be expected, not a bug. A continuum exists only for symmetries (e.g. translations).
+
+## Experiments 1-2 (solution geometry, 2026-11-06; details in `experiments/EXPERIMENT_LOG.md`)
+
+- 🟢 Exp 2 (interpolation between trained fixed codes): nz=3/8 show a residual barrier of ~600x / ~1700x (1e-5 -> 8e-3 / 4e-2); only ~10% of the path stays <1e-4. Distinct trained patterns are isolated points in latent space.
+- 🟡 Exp 2, nz=1: no barrier, but neighbouring codes give nearly identical patterns (rel. distance 0.13), so there is no real diversity to interpolate.
+- 🟡 Exp 1 (Newton refinement + Jacobian spectrum): inconclusive. Refinement did not converge (rms F 3e-3 -> 1e-4); smallest singular values form a dense continuum (1e-6..2e-4) for PINN and time-stepped patterns alike, no 2-mode translation gap. Patterns have many soft directions; isolation not confirmed or refuted.
+- 🔴 My earlier claim "uniform field is an exact solution / trivial global minimum" was wrong (see correction above).
+
+## Communication style (user request)
+
+The user is a senior researcher with many projects. Default to executive reports: status first (RAG colour), what changed, findings (with 🟢🔴🟡), risks, decisions needed with a recommendation and its cost, next steps. No technical deep dive unless asked. Keep `STATUS.md` current after each work session. The `project-manager` subagent (`.claude/agents/project-manager.md`) produces status reports on request.

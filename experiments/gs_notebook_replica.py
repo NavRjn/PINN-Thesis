@@ -60,6 +60,9 @@ def run(a):
             row = dict(it=i, obj=obj.item(), grad=gn.item(), train_z=stats(z_fixed), fresh_z=stats(zfresh))
             dyn.append(row)
             print(json.dumps(row), flush=True)
+    if a.save_model:
+        (G.OUT / "models").mkdir(exist_ok=True)
+        torch.save(dict(state=model.state_dict(), z_fixed=z_fixed.cpu(), args=vars(a)), G.OUT / "models" / f"{a.tag}.pt")
     out = G.OUT / f"gs_replica_{a.tag}.json"
     json.dump(dict(args=vars(a), dynamics=dyn), open(out, "w"), indent=1)
 
@@ -71,5 +74,5 @@ if __name__ == "__main__":
     ap.add_argument("--iters", type=int, default=1000); ap.add_argument("--eval_every", type=int, default=500)
     ap.add_argument("--w_grad", type=float, default=1e-4); ap.add_argument("--gnorm", type=float, default=64.0)
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--resample", action="store_true")
-    ap.add_argument("--device", default="cuda"); ap.add_argument("--tag", default="nb")
+    ap.add_argument("--device", default="cuda"); ap.add_argument("--tag", default="nb"); ap.add_argument("--save_model", action="store_true")
     run(ap.parse_args())
