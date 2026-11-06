@@ -107,6 +107,14 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 - 🟡 Exp 1 (Newton refinement + Jacobian spectrum): inconclusive. Refinement did not converge (rms F 3e-3 -> 1e-4); smallest singular values form a dense continuum (1e-6..2e-4) for PINN and time-stepped patterns alike, no 2-mode translation gap. Patterns have many soft directions; isolation not confirmed or refuted.
 - 🔴 My earlier claim "uniform field is an exact solution / trivial global minimum" was wrong (see correction above).
 
+## Experiments 3-4 (latent-radius survey, small-sigma long runs; see `experiments/EXPERIMENT_LOG.md`)
+
+- 🔴 No radial "safe boundary" inside the trained region: saved models are alive at all radii or dead at all radii; in the CLI default run the trained region collapses first and the untrained region (|z| >> sigma*sqrt(nz)) keeps high contrast but has residual 1e-2 (junk). Contrast must always be read with residual.
+- 🟢 The valid region (residual < 1e-5) is roughly the region covered by training (2-3 x sigma*sqrt(nz)) in the models that do not collapse.
+- 🟢 Small latent spread (nz=3 sigma 0.25/0.5; nz=1 sigma 1) does not collapse in 20k its and reaches residual ~1e-6.
+- 🔴 But it is a single-solution generator: diversity 0.003-0.01. Avoiding collapse costs the diversity; hypothesis "non-collapse set = trained latent region" explains validity, not diversity.
+- 🟡 The pasted scaling argument ((radius/resolution)^nz cells) is untested.
+
 ## Communication style (user request)
 
 The user is a senior researcher with many projects. Default to executive reports: status first (RAG colour), what changed, findings (with 🟢🔴🟡), risks, decisions needed with a recommendation and its cost, next steps. No technical deep dive unless asked. Keep `STATUS.md` current after each work session. The `project-manager` subagent (`.claude/agents/project-manager.md`) produces status reports on request.

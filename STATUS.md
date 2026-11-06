@@ -1,4 +1,4 @@
-# STATUS (updated 2026-11-06)
+# STATUS (updated 2026-11-06, after EXP-3/4)
 
 **Overall: 🟡** Experiments and report are largely complete; remaining risks are authorship/verification and a scope decision on Gray-Scott.
 
@@ -27,3 +27,4 @@
 - 2026-11-05: `main-2.tex` is the definitive report; `ol.py` made non-destructive.
 - 2026-11-05: use GPU env `ginn_o_311_gpu` for GPU-friendly runs.
 - 2026-11-06: Experiments 1-2 time-boxed; no further Gray-Scott experiments without a go from the user.
+- 2026-11-06: User approved EXP-3 (static radial survey) and a follow-up; EXP-4 (small-sigma long runs) done. Next step needs a user decision (D2).

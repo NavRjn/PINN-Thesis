@@ -38,6 +38,31 @@ Convention: 🟢 good / works, 🔴 bad / failed, 🟡 caveat / inconclusive. Al
 - 🟡 nz=1: no barrier, but neighbouring codes give nearly the same pattern, so there is little diversity to interpolate.
 - 🟡 One seed, 3000 its, straight lines only; nonlinear paths or longer training might lower the barrier. Not tested.
 
+## EXP-3: Static radial survey of all saved Gray-Scott generators (no training)
+- **Question.** Is there a latent-radius "safe zone" outside which models collapse, and does it depend on the training sigma/nz/loss?
+- **Method.** `gs_radial_survey.py --device cuda`: 12 random directions x radii {0..20}; contrast = std of v over pixels (reference 0.10; collapsed ~0.001), residual of the stationary equations. 36 saved runs (final/best checkpoint) plus checkpoint series of 4 runs (iteration dependence). Results: `results/gs_radial.json`, `figures/gs_radial.png`, `figures/gs_radial_iters.png`.
+- **Results.**
+  - 🔴 No radial boundary inside the trained region: models are either alive at all radii up to |z|=20 or dead at all radii. nz=3/8 without diversity term are dead at every sigma tried (1, 2, 10, 40); nz=1 is alive at every sigma (2, 10).
+  - 🔴 In the CLI default run (nz=3, sigma=2, typical radius 3.5) collapse is global and starts in the trained region: at iteration 8000 contrast is 0.00 for r<=4 but still 0.01-0.03 at r=8-20, where the residual stays high (5e-4..1e-2). The non-collapsed region is untrained leftover, not a valid-solution region.
+  - 🟡 Contrast alone misleads: models with high contrast outside the training range have residual 1e-2..5e-2 there (not solutions). Always read contrast with residual.
+  - 🟢 With a diversity term (w_div >= 5e-5) nz=8 models are alive at all radii with residual ~1e-3 (patterns, not steady states).
+
+## EXP-4: Small latent spread, long training (is collapse only delayed?)
+- **Method.** `run_gs_smallsigma_long.sh`: resampled z (repo behaviour), lr 1e-3, grad-norm /32, 20k its, seed 0, no diversity term; nz=3 sigma 0.25 and 0.5; nz=1 sigma 1. Models in `results/models/long_*.pt`, dynamics `results/gs_replica_long_*.json`.
+- **Results (final, fresh z ~ N(0, sigma^2)).**
+
+| run | contrast | residual | diversity | rel. pattern distance at typical radius | residual < 1e-5 up to |z| |
+|---|---|---|---|---|---|
+| nz=3, sigma=0.25 | 0.087 | 1e-6 | 0.003 | 0.06 | ~1.0 (typical 0.43) |
+| nz=3, sigma=0.5 | 0.092 | 8e-7 | 0.005 | 0.10 | ~2.0 (typical 0.87) |
+| nz=1, sigma=1 | 0.086 | 3e-6 | 0.010 | 0.29 | ~2-3 (typical 1.0) |
+
+- 🟢 No collapse to the uniform state after 20k its; residual 1e-6 is the best of any pattern so far (reference steady state 5e-9).
+- 🟢 The valid region (residual < 1e-5) is approximately the region covered by training (about 2-3 x typical radius); outside it the networks output untrained patterns (residual 1e-2..5e-2, contrast 0.17).
+- 🔴 Inside that region the patterns are nearly identical (diversity 0.003-0.01, relative distance 6-29%): the generator has converged to one pattern plus a small deformation. This is mode collapse to a single solution, not a continuum.
+- 🟡 nz=3, sigma=0.5 first dipped (contrast 0.036 at it 4000) then recovered (0.095 at 6000): the boundary is not simply fixed; the iteration dependence is not monotone. Only one seed per setting.
+
 ## Open
+- Collapse phase diagram with several seeds (sigma_c(nz) between 0.5 and 1 for nz=3 at 20k its; nz=8 not tested at small sigma).
 - Better solver for EXP-1 (Newton-Krylov / continuation), or drop it.
 - Collapse phase diagram (collapse time vs sigma*sqrt(nz), several seeds): not run.
