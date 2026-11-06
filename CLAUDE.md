@@ -92,3 +92,10 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 - 🟢 Fixed z + lr 1e-3: patterns persist; diversity grows with nz (0.03 / 0.13 / 0.19 for nz 1 / 3 / 8).
 - 🔴 But with fixed z the network is only a solution at the trained codes: residual at 32 new codes is 3.5e-3 / 3.9e-2 / 9.6e-2 (nz 1 / 3 / 8) vs ~1e-5 at trained codes.
 - 🟡 Resampled z + lr 1e-3 collapses at all tested nz/sigma unless a diversity term (residual then ~1e-3) or a narrow latent spread (little diversity) is used.
+
+## Literature search: continuum latent generators for non-unique PDEs (2026-11-06, 4 quick web searches, not systematic)
+
+- 🟡 No paper found that trains a residual-only generator over a *continuous* latent space for a non-unique PDE and shows it does not collapse. Closest: GINN (arXiv 2402.14009, App. B.1, same method; its public notebook uses 10 fixed codes) and Zou et al. (arXiv 2503.06320, ensembles instead of a latent).
+- 🔴 Related collapse reports: sCM-PINN (physics-informed consistency models) reports "coefficient mode collapse" to simple residual-minimizing solutions; GINN says "architecture and initialization are critical" and needs an anti-uniform term.
+- 🟡 Other lines: HomPINN / deflation (discrete multiple solutions), multihead latent embeddings of solution families (conditioned on initial conditions), DiffNet (data-free generator, diversity only from conditioning inputs).
+- 🟡 Hypothesis (untested): for Gray-Scott the stationary solutions are probably isolated up to translation, so a continuous latent has no continuum of solutions to represent; fixed-code success and fresh-code failure would then be expected, not a bug. A continuum exists only for symmetries (e.g. translations).
