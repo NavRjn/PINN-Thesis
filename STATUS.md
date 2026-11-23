@@ -1,6 +1,16 @@
-# STATUS (updated 2026-11-06, after EXP-3/4)
+# STATUS (updated 2026-11-23, draft audit)
 
-**Overall: 🟡** Experiments and report are largely complete; remaining risks are authorship/verification and a scope decision on Gray-Scott.
+**Overall: 🟢/🟡** Draft is ready to send after the author's own-voice rewrite. Citations, paper details and figures audited on 2026-11-23.
+
+## 2026-11-23 audit
+- 🟢 All 8 references verified (Crossref/arXiv) with DOIs; Zou et al. now cited as Proc. R. Soc. A 481 (2025) 20250205.
+- 🟢 Zou App. B and GINN App. B.1 details verified in the PDFs; no TODO markers left in `main-2.tex`.
+- 🔴→🟢 2D init used PyTorch's absolute truncation (actual std 1.12 for nominal 3); disclosed, corrected rerun reported (still 2/10 references, 26/60 not converged at 6k its).
+- 🔴→🟢 Untraceable figures: resolution render removed; t-SNE regenerated from a documented run.
+- 🟢 Last CLI mention removed; "trivial uniform solution" wording corrected; 2D multiplicity sentence added.
+- 🔴 Remaining: author rewrite in own voice; upload `main-2.tex`, `refs.bib`, `figures/tsne_manifold.png` to Overleaf.
+
+
 
 ## Objectives
 1. Practical-work report (supervisor steer: PINNs for 1D/2D PDEs with non-unique solutions; Part 1 compare with published, Part 2 open experiments; no CLI/API/LOC).

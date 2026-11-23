@@ -66,3 +66,19 @@ Convention: 🟢 good / works, 🔴 bad / failed, 🟡 caveat / inconclusive. Al
 - Collapse phase diagram with several seeds (sigma_c(nz) between 0.5 and 1 for nz=3 at 20k its; nz=8 not tested at small sigma).
 - Better solver for EXP-1 (Newton-Krylov / continuation), or drop it.
 - Collapse phase diagram (collapse time vs sigma*sqrt(nz), several seeds): not run.
+
+## 2026-11-23: report audit before sending the draft
+
+**2D initialization (bug found).** `2d_pde/models.py` uses `nn.init.trunc_normal_(w, 0, std)`, whose default cut is the ABSOLUTE interval [-2, 2]. Nominal std 3 / 1 therefore gave actual std 1.12 / 0.88 (checked numerically). Zou et al. App. B (verified in the PDF): truncated normal, std 3, 500 nets, 30k its, ten patterns found.
+Rerun with cut at +-2*std (`pde2d_validation.py --trunc_rel`, actual std 2.6; n=60, 6k its, 1000 collocation points, seed 0; 35 min CPU):
+
+| init | ref 1 | ref 5 | other refs | not converged | median error (converged) |
+|---|---|---|---|---|---|
+| nominal 3, cut +-2 (actual 1.12) | 55 | 5 | 0 | 0 | 2.8e-4 |
+| nominal 1, cut +-2 (actual 0.88) | 58 | 2 | 0 | 0 | 2.4e-4 |
+| 3, cut +-2*std (actual 2.6) | 32 | 2 | 0 | 26 | 1.0e-2 |
+
+- 🔴 The earlier report claim "σ=3, the initialization scale of Zou et al." was wrong; now disclosed in Sec. 2D.
+- 🟡 Correct spread does not find more references at 6k its; 43% of members have not converged (median loss 1.9e-2), like Bratu at σ=3. Paper-scale training (30k its, ~3 h CPU for 60 nets) untested.
+
+**t-SNE figure regenerated** (`experiments/gs_tsne.py`) from `outputs/gray_scott/20260522_200342` (nz=8, sigma=1, w_div=5e-4, 20k its): 300 seeded samples, median residual 1.8e-3, contrast 0.48 (matches Table 4). The old `tsne_manifold.png` matched no saved run. The resolution render (`original-render.png`, `unified-render.png`) was untraceable and is no longer in the report; the "literature" panel was not a GINN figure.

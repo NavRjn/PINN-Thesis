@@ -118,3 +118,7 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 ## Communication style (user request)
 
 The user is a senior researcher with many projects. Default to executive reports: status first (RAG colour), what changed, findings (with 🟢🔴🟡), risks, decisions needed with a recommendation and its cost, next steps. No technical deep dive unless asked. Keep `STATUS.md` current after each work session. The `project-manager` subagent (`.claude/agents/project-manager.md`) produces status reports on request.
+
+## 2D PDE initialization (found 2026-11-23)
+
+- 🔴 `2d_pde/models.py` uses `nn.init.trunc_normal_(w, 0, std)`, which cuts at absolute ±2: nominal std 3 / 1 gives actual std 1.12 / 0.88. Use `experiments/pde2d_validation.py --trunc_rel` to cut at ±2·std (actual 2.6). Corrected 60-net, 6k-iteration run still finds 2 of 10 references, with 26 members unconverged.

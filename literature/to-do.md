@@ -1,9 +1,12 @@
-# To-do (human-written parts), updated after round 2
+# To-do before sending the draft (updated 2026-11-23)
 
-1. **Verify the facts I could only take from a summary of Zou et al.** (arXiv 2503.06320): 2D problem in the appendix = `Δu+u²=f`, `s=800`, ten patterns, 500 nets, std 3, 30k its. Table 1 value 0.062 and the "u(0.5)<3" classification were read verbatim from the HTML. Open the PDF and check all of it; fix `main-2.tex` (search `TODO author`).
-2. Verify `gray1984autocatalytic`, `pearson1993complex` and the author list of `zou2025multiple` on Google Scholar.
-3. Gray-Scott setup source is now GINN App. B.1 (verify in the PDF). Still open: the source of `original-render.png` (probably a GINN figure) and which run produced `unified-render.png` / `tsne_manifold.png` (neither is traceable to a config).
-4. Gray-Scott result is negative (patterns are not steady states; residual ~1e-3 vs 5e-9 reference). Decide with your supervisor whether to keep it as is or tune the loss (w_grad, w_div).
-5. 2D ensemble finds 2/10 references with 60 nets / 6k its. Optional: 500 nets / 30k its on GPU to match the paper (needs a GPU port of `pde2d_validation.py`).
-6. Write your own: motivation (intro), a 1-2 paragraph discussion, what you learned; rewrite sections in your own words (see `REVIEW-main-2.md`, section e).
-7. Compile on Overleaf and prepare for the call. Never run `ol.py pull` expecting it to overwrite local files: it now only saves snapshots to `overleaf-remote/`.
+Done on 2026-11-23 (no action needed):
+- Every citation checked against Crossref/arXiv; DOIs added. Zou et al. is now cited as the published Proc. R. Soc. A 481 (2025) 20250205.
+- Zou et al. Appendix B (2D problem, s=800, ten patterns, 500 nets, truncated normal std 3, 30k its) and GINN App. B.1 confirmed from the PDFs. All TODO markers in main-2.tex resolved.
+- Untraceable figures: the "literature" render (original-render.png, not a GINN figure) and unified-render.png are removed from the report; tsne_manifold.png is regenerated from a documented run by experiments/gs_tsne.py.
+- 2D initialization bug found and disclosed (see EXPERIMENT_LOG); corrected rerun reported.
+
+Left for you:
+1. Read main-2.pdf once end to end and rewrite sentences in your own voice (abstract, introduction, conclusion first). Keep every number unchanged.
+2. Upload main-2.tex, refs.bib and figures/tsne_manifold.png (and pde2d_branches.png if regenerated) to Overleaf; compile main-2.tex there. Local MiKTeX also works: pdflatex main-2, bibtex main-2, pdflatex x2.
+3. Send the PDF to the supervisor with a short cover note (draft in STATUS.md).

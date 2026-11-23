@@ -55,9 +55,12 @@ def fd_branches(M=48, tries=400, seed=0):
     return xs, [s.reshape(M, M) for s in sols]
 
 
-def train_ensemble(n, units, std, iters, lr, seed, n_domain=2000):
+def train_ensemble(n, units, std, iters, lr, seed, n_domain=2000, trunc_rel=False):
     torch.manual_seed(seed)
     model = models.PNN2D(2, 1, units=units, n=n, std=std)
+    if trunc_rel:  # nn.init.trunc_normal_ cuts at ABSOLUTE +-2 by default (std=3 -> actual std 1.12); cut at +-2*std instead
+        for p in list(model._weights) + list(model._bias):
+            torch.nn.init.trunc_normal_(p, mean=0, std=std, a=-2 * std, b=2 * std)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     for i in range(iters):
         opt.zero_grad()
@@ -97,6 +100,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n_domain", type=int, default=2000)
     ap.add_argument("--refs_only", action="store_true")
+    ap.add_argument("--trunc_rel", action="store_true", help="truncate the init at +-2*std (TensorFlow convention) instead of +-2")
     ap.add_argument("--out", default=str(ROOT / "experiments" / "results"))
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -108,14 +112,14 @@ if __name__ == "__main__":
     np.savez(out / "pde2d_fd_references.npz", xs=xs, refs=np.stack(refs))
     if a.refs_only:
         raise SystemExit
-    model, loss = train_ensemble(a.n, a.units, a.std, a.iters, a.lr, a.seed, a.n_domain)
+    model, loss = train_ensemble(a.n, a.units, a.std, a.iters, a.lr, a.seed, a.n_domain, a.trunc_rel)
     errs = evaluate(model, xs, refs)
     best = errs.min(1); br = errs.argmin(1)
     ok = best < 0.05
-    s = dict(std=a.std, n_domain=a.n_domain, n_fd_branches=len(refs), fd_umid=[float(r[len(xs)//2, len(xs)//2]) for r in refs], n=a.n, iters=a.iters, seconds=time.time() - t,
+    s = dict(std=a.std, trunc_rel=a.trunc_rel, n_domain=a.n_domain, n_fd_branches=len(refs), fd_umid=[float(r[len(xs)//2, len(xs)//2]) for r in refs], n=a.n, iters=a.iters, seconds=time.time() - t,
              success_rate=float(ok.mean()),
              per_branch_recovered=[int(((br == b) & ok).sum()) for b in range(len(refs))],
              median_err=float(np.median(best)), median_loss=float(np.median(loss)))
     print(json.dumps(s))
-    json.dump(s, open(out / f"summary_2d_n{a.n}_std{a.std}_it{a.iters}_seed{a.seed}.json", "w"), indent=1)
-    np.savez(out / f"pde2d_n{a.n}_std{a.std}_it{a.iters}_seed{a.seed}.npz", errs=errs, loss=loss)
+    json.dump(s, open(out / f"summary_2d_n{a.n}_std{a.std}{'_rel' if a.trunc_rel else ''}_it{a.iters}_seed{a.seed}.json", "w"), indent=1)
+    np.savez(out / f"pde2d_n{a.n}_std{a.std}{'_rel' if a.trunc_rel else ''}_it{a.iters}_seed{a.seed}.npz", errs=errs, loss=loss)
