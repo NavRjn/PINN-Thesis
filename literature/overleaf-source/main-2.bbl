@@ -1,18 +1,39 @@
-\begin{thebibliography}{1}
+\begin{thebibliography}{10}
 \providecommand{\url}[1]{\texttt{#1}}
 \providecommand{\urlprefix}{URL }
 \providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{allgower2003continuation}
+Allgower, E.L., Georg, K.: Introduction to Numerical Continuation Methods.
+  Classics in Applied Mathematics, SIAM (2003). \doi{10.1137/1.9780898719154}
 
 \bibitem{berzins2024geometry}
 Berzins, A., Radler, A., Volkmann, E., Sanokowski, S., Hochreiter, S.,
   Brandstetter, J.: Geometry-informed neural networks (2024), arXiv:2402.14009,
   version 4 (2025)
 
+\bibitem{farrell2015deflation}
+Farrell, P.E., Birkisson, {\'A}., Funke, S.W.: Deflation techniques for finding
+  distinct solutions of nonlinear partial differential equations. SIAM Journal
+  on Scientific Computing  \textbf{37}(4),  A2026--A2045 (2015).
+  \doi{10.1137/140984798}
+
 \bibitem{gray1984autocatalytic}
 Gray, P., Scott, S.K.: Autocatalytic reactions in the isothermal, continuous
   stirred tank reactor: Isolas and other forms of multistability. Chemical
   Engineering Science  \textbf{39}(6),  1087--1097 (1984).
   \doi{10.1016/0009-2509(84)87017-7}
+
+\bibitem{huang2022hompinns}
+Huang, Y., Hao, W., Lin, G.: {HomPINNs}: Homotopy physics-informed neural
+  networks for learning multiple solutions of nonlinear elliptic differential
+  equations. Computers \& Mathematics with Applications  \textbf{121},  62--73
+  (2022). \doi{10.1016/j.camwa.2022.07.002}
+
+\bibitem{lakshminarayanan2017simple}
+Lakshminarayanan, B., Pritzel, A., Blundell, C.: Simple and scalable predictive
+  uncertainty estimation using deep ensembles. In: Advances in Neural
+  Information Processing Systems. vol.~30 (2017), arXiv:1612.01474
 
 \bibitem{mcclenny2023selfadaptive}
 McClenny, L.D., Braga-Neto, U.M.: Self-adaptive physics-informed neural

@@ -165,24 +165,26 @@ def pde2d():
     if not f.exists():
         return
     d = np.load(f); refs = d["refs"]; M = refs.shape[1]
-    out = dict(n_fd=len(refs), fd_umid=[float(r[M // 2, M // 2]) for r in refs], runs={})
+    # M is even, so (1/2,1/2) lies between grid points: the mean of the 4 central points (bilinear value at the centre).
+    # The old label r[M//2, M//2] was off-centre and gave mirror images different values.
+    ctr = [float(r[M // 2 - 1:M // 2 + 1, M // 2 - 1:M // 2 + 1].mean()) for r in refs]
+    out = dict(n_fd=len(refs), fd_umid=ctr, runs={})
     rec = {}
     for s in sorted(glob.glob(str(RES / "summary_2d_n*_seed0.json"))):
         j = json.load(open(s)); rec[Path(s).name] = j
     out["runs"] = rec
     # the earlier 4-reference summary is superseded by the 10-reference one
-    fig, axs = plt.subplots(2, 5, figsize=(10, 4.3))
-    best = None
-    for k in rec.values():
-        if k["std"] == 3.0:
-            best = k
+    fig, axs = plt.subplots(2, 5, figsize=(10, 4.9))
+    # 500 networks, 30k iterations, truncation at +-2 sigma (the published ensemble size)
+    r3 = rec.get("summary_2d_n500_std3.0_rel_it30000_seed0.json")
+    r1 = rec.get("summary_2d_n500_std1.0_rel_it30000_seed0.json")
     for i, ax in enumerate(axs.ravel()):
         if i < len(refs):
             ax.imshow(refs[i], origin="lower", cmap="viridis")
-            ttl = f"u(½,½)={refs[i][M//2, M//2]:.2f}"
-            if best:
-                ttl += f"\nfound: {best['per_branch_recovered'][i]}"
-            ax.set_title(ttl, fontsize=8)
+            ttl = f"ref. {i + 1}: u(½,½)={ctr[i]:.2f}"
+            if r3 and r1:
+                ttl += f"\nfound: {r3['per_branch_recovered'][i]} / {r1['per_branch_recovered'][i]}"
+            ax.set_title(ttl, fontsize=12)
         ax.axis("off")
     fig.tight_layout(); fig.savefig(FIG / "pde2d_branches.png", dpi=200); plt.close(fig)
     NUM["pde2d"] = out

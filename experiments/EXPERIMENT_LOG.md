@@ -82,3 +82,24 @@ Rerun with cut at +-2*std (`pde2d_validation.py --trunc_rel`, actual std 2.6; n=
 - 🟡 Correct spread does not find more references at 6k its; 43% of members have not converged (median loss 1.9e-2), like Bratu at σ=3. Paper-scale training (30k its, ~3 h CPU for 60 nets) untested.
 
 **t-SNE figure regenerated** (`experiments/gs_tsne.py`) from `outputs/gray_scott/20260522_200342` (nz=8, sigma=1, w_div=5e-4, 20k its): 300 seeded samples, median residual 1.8e-3, contrast 0.48 (matches Table 4). The old `tsne_manifold.png` matched no saved run. The resolution render (`original-render.png`, `unified-render.png`) was untraceable and is no longer in the report; the "literature" panel was not a GINN figure.
+
+## 2026-12-06: 2D problem at the published ensemble size (overnight, GPU)
+
+Script: `experiments/run_pde2d_overnight.sh` (`pde2d_validation.py --n 500 --iters 30000 --n_domain 1000 --trunc_rel --device cuda`), ~2.2 h per run on the RTX 4050, peak GPU memory ~4 GB.
+
+| sigma (trunc +-2 sigma) | ref 1 (negative) | ref 5 (central peak) | other 8 refs | failed | median rel. error | median loss |
+|---|---|---|---|---|---|---|
+| 3 | 291 | 208 | 0 | 1 | 5.9e-4 | 3.6e-5 |
+| 1 | 479 | 21 | 0 | 0 | 2.1e-4 | 2.7e-7 |
+
+- 🔴 At the published size (500 nets, 30k its) the ensemble still finds only 2 of 10 references. Ensemble size and training length are not the cause of the gap to Zou et al.
+- 🟢 Refs 1 and 5 are exactly the two references with the full symmetry of the square (both mirror axes and the diagonal); each other reference lacks at least one symmetry.
+- 🟢 Larger sigma shifts members from ref 1 to ref 5 (as on Bratu), but opens no new solutions.
+- 🟡 Untested differences to Zou et al.: network details, FEM refinement, collocation sampling.
+
+Also 2026-12-05 (reviewer pass): Bratu "27x error at equal loss" was a normalization artifact. At sigma=2, absolute RMS errors are 2.11e-4 (lower) vs 2.14e-4 (upper), p=0.31; the 27x equals the ratio of solution norms (2.76/0.10). Removed from the report.
+
+### 2026-12-06 (later): second external review, checks
+- 🟢 Reviewer claimed the 2D reference set is incomplete under the square's symmetries. Wrong: applying the 8 symmetries to each reference gives orbits {1}, {5}, {2,4,6,8}, {3,7,9,10}; every image is in the set (max diff ~1e-15).
+- 🔴 Cause of the confusion was ours: on the 48x48 grid r[24,24] is off-centre, so mirror images had different "u(1/2,1/2)" labels. Figure now uses the mean of the 4 central points (-1.07, 2.06 x4, 1.37 x4, 3.08).
+- 🟡 Text caveats added: lambda sweep confounded with first-layer bias spread; GS diversity not translation-invariant and contrast-dependent; theta clash fixed (network parameters now phi).

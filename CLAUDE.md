@@ -122,3 +122,5 @@ The user is a senior researcher with many projects. Default to executive reports
 ## 2D PDE initialization (found 2026-11-23)
 
 - 🔴 `2d_pde/models.py` uses `nn.init.trunc_normal_(w, 0, std)`, which cuts at absolute ±2: nominal std 3 / 1 gives actual std 1.12 / 0.88. Use `experiments/pde2d_validation.py --trunc_rel` to cut at ±2·std (actual 2.6). Corrected 60-net, 6k-iteration run still finds 2 of 10 references, with 26 members unconverged.
+- 🔴 (2026-12-06) 500 nets x 30k its on the GPU (`pde2d_validation.py --device cuda`, `run_pde2d_overnight.sh`) still finds only refs 1 and 5 (291/208 at sigma 3, 479/21 at sigma 1). These are the only two fully symmetric references. Size and length are not the cause. The 10 references are complete under the square's symmetry group: orbits {1}, {5}, {2,4,6,8}, {3,7,9,10} (checked 2026-12-06). M=48 is even, so r[M//2,M//2] is off-centre; use the mean of the 4 central points as u(1/2,1/2).
+- 🔴 (2026-12-05) The Bratu "27x error at similar loss" was a normalization artifact (absolute errors equal); removed from the report.

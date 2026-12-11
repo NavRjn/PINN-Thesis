@@ -55,17 +55,18 @@ def fd_branches(M=48, tries=400, seed=0):
     return xs, [s.reshape(M, M) for s in sols]
 
 
-def train_ensemble(n, units, std, iters, lr, seed, n_domain=2000, trunc_rel=False):
+def train_ensemble(n, units, std, iters, lr, seed, n_domain=2000, trunc_rel=False, device="cpu"):
     torch.manual_seed(seed)
     model = models.PNN2D(2, 1, units=units, n=n, std=std)
     if trunc_rel:  # nn.init.trunc_normal_ cuts at ABSOLUTE +-2 by default (std=3 -> actual std 1.12); cut at +-2*std instead
         for p in list(model._weights) + list(model._bias):
             torch.nn.init.trunc_normal_(p, mean=0, std=std, a=-2 * std, b=2 * std)
+    model = model.to(device)  # init happens on CPU first, so the initial weights do not depend on the device
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     for i in range(iters):
         opt.zero_grad()
-        x = torch.rand(n_domain, 1).repeat(n, 1, 1).requires_grad_(True)
-        y = torch.rand(n_domain, 1).repeat(n, 1, 1).requires_grad_(True)
+        x = torch.rand(n_domain, 1, device=device).repeat(n, 1, 1).requires_grad_(True)
+        y = torch.rand(n_domain, 1, device=device).repeat(n, 1, 1).requires_grad_(True)
         u = x * (1 - x) * y * (1 - y) * model(x, y)
         ux = torch.autograd.grad(u, x, torch.ones_like(u), create_graph=True)[0]
         uxx = torch.autograd.grad(ux, x, torch.ones_like(ux), create_graph=True)[0]
@@ -75,7 +76,9 @@ def train_ensemble(n, units, std, iters, lr, seed, n_domain=2000, trunc_rel=Fals
         loss_each = (res ** 2).mean(dim=(1, 2))
         loss_each.mean().backward()
         opt.step()
-    return model, loss_each.detach().numpy()
+        if (i + 1) % 1000 == 0:
+            print(f"it {i + 1} median loss {loss_each.median().item():.2e}", flush=True)
+    return model.cpu(), loss_each.detach().cpu().numpy()
 
 
 def evaluate(model, xs, refs):
@@ -101,6 +104,7 @@ if __name__ == "__main__":
     ap.add_argument("--n_domain", type=int, default=2000)
     ap.add_argument("--refs_only", action="store_true")
     ap.add_argument("--trunc_rel", action="store_true", help="truncate the init at +-2*std (TensorFlow convention) instead of +-2")
+    ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default=str(ROOT / "experiments" / "results"))
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -112,7 +116,7 @@ if __name__ == "__main__":
     np.savez(out / "pde2d_fd_references.npz", xs=xs, refs=np.stack(refs))
     if a.refs_only:
         raise SystemExit
-    model, loss = train_ensemble(a.n, a.units, a.std, a.iters, a.lr, a.seed, a.n_domain, a.trunc_rel)
+    model, loss = train_ensemble(a.n, a.units, a.std, a.iters, a.lr, a.seed, a.n_domain, a.trunc_rel, a.device)
     errs = evaluate(model, xs, refs)
     best = errs.min(1); br = errs.argmin(1)
     ok = best < 0.05

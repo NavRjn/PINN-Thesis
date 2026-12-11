@@ -1,6 +1,19 @@
-# STATUS (updated 2026-11-23, draft audit)
+# STATUS (updated 2026-12-06, reviewer pass + 2D at paper scale)
 
-**Overall: 🟢/🟡** Draft is ready to send after the author's own-voice rewrite. Citations, paper details and figures audited on 2026-11-23.
+**Overall: 🟢** Draft revised after an external review and the overnight 2D run. Ready for the author's own-voice rewrite, then push the repo and send.
+
+## 2026-12-11 final format pass
+- 🟢 Second review checked: 2D reference set is complete under the square's symmetries (orbits {1},{5},{2,4,6,8},{3,7,9,10}); off-centre label fixed; caveats added (lambda sweep, GS diversity); theta clash fixed.
+- 🟢 Format: supervisor line added (placeholder, name needed), institute line cleaned, URL as footnote, margin overflows fixed, ragged table columns, Fig. 2 titles readable, raggedbottom. 14 pages, no undefined refs.
+- 🔴 Overleaf push blocked: session cookie in `literature/.overleaf-cookie` expired. Push with `python literature/ol.py push` after refreshing it.
+
+## 2026-12-05/06 reviewer pass
+- 🔴→🟢 Bratu "27x error at similar loss" was a normalization artifact (absolute errors equal, 2.1e-4); removed and replaced by a paragraph on error normalization.
+- 🟢 Abstract leads with 4.75% [3.1, 7.3] ("consistent with" 6.2%); Gray-Scott summary corrected; intro and outlook frame ensembles (discrete) vs latent variables (continuous); title broadened.
+- 🟢 Revision traces and t-SNE removed; GINN contrast softened; lambda input and Xavier justified; units defined; Table 6 fixed; repo URL added.
+- 🟢 4 references added and verified (Farrell 2015, Allgower & Georg 2003, HomPINNs 2022, Lakshminarayanan 2017).
+- 🔴 2D at the published size (500 nets, 30k its, GPU, sigma 3 and 1): still only refs 1 and 5, the two fully symmetric solutions. Size and length ruled out as the cause.
+- 🔴 Remaining (author): own-voice rewrite; push repo (URL is in the report); upload `main-2.tex`, `refs.bib`, `figures/pde2d_branches.png` to Overleaf; send.
 
 ## 2026-11-23 audit
 - 🟢 All 8 references verified (Crossref/arXiv) with DOIs; Zou et al. now cited as Proc. R. Soc. A 481 (2025) 20250205.
@@ -26,7 +39,7 @@
 |---|---|---|---|
 | D1 | Promote the Gray-Scott failure analysis to a headline claim, or keep it as one section | Keep as one section; raise with the supervisor on the call | 0 h |
 | D2 | More compute on Gray-Scott (collapse phase diagram, better steady-state solver) | Phase diagram only; skip the solver | ~1-3 h |
-| D3 | Run the 2D ensemble at paper scale (500 nets, 30k its) | Only if the supervisor wants it; needs a GPU port | ~half day |
+| D3 | ~~Run the 2D ensemble at paper scale~~ | Done 2026-12-06 | - |
 
 ## Risks
 - 🔴 The report is still AI-voiced; the supervisor asked for original work: rewrite in your own words (`literature/REVIEW-main-2.md`, section e).
