@@ -1,0 +1,37 @@
+{
+ "tag": "smoke_resample",
+ "variant": "resample",
+ "n_nets": 10,
+ "n_refs": 10,
+ "n_refs_original": 10,
+ "found_raw_lt5pct": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "unconverged_raw": 10,
+ "median_nearest_err": 1.0841926249886358,
+ "boundary_max_abs_median": 2.8908092975616455,
+ "found_after_newton": [
+  3,
+  0,
+  0,
+  0,
+  2,
+  1,
+  0,
+  0,
+  0,
+  0
+ ],
+ "newton_failed": 4,
+ "new_solutions_after_newton": 0,
+ "members_to_new": 0
+}

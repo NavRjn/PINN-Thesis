@@ -83,6 +83,11 @@ See `literature/SOURCES.md` (authoritative list, URLs, what was verified). 🟢 
 - 🟡 Runs with `n_z=8, sigma=1, w_div=5e-4, seed 0` are deterministic: identical metrics in several saved runs and in my rerun.
 - 🔴 `outputs/gray_scott/*` saves a checkpoint every `save_freq` iterations: 124 MB per default run (400 files). Use a large `training.save_freq` when running many.
 
+- 🟢 (2026-12-11) nz=0 runs give real labyrinth patterns (contrast 0.10, residual 6e-7, k 5.4); diversity-term patterns die to uniform under time stepping. See `experiments/gs_gallery.py` and results/gs_gallery/index.html.
+
+- 🟢 (2026-12-12) The authors' paper-linked notebook (`gray_scott_PINN_withoutAD.ipynb`, resampled z, nz=1, w0=4) run VERBATIM works with the paper's schedule (lr 1e-3, 20k its): smooth continuous family, residual <=2e-5 for all z in [-3,3]. With the notebook's own lr 1e-2 / 2000 its it collapses in 10/10 seeds. See `experiments/ginn_exact/` and EXPERIMENT_LOG 2026-12-12. Earlier 'continuous latent fails' conclusions came from the repo setup (nz 3, sigma 2, w0 3, u-only grad /32).
+- 🟡 (2026-12-12 overnight, seed 0, `experiments/ginn_exact/run_night.py`) In the working config: nz=2 works, nz=3 degrades to stripes (k 2), nz=8 collapses; w0=3 works (k 4.6). Training z only on [-2,-1]u[1,2] leaves the gap invalid (residual 1e-2, junk fields) and gives two different patterns: validity follows the collocation set, no interpolation.
+
 ## Gray-Scott: authors' notebook vs this repo (replicated with `experiments/gs_notebook_replica.py`)
 
 - 🟡 The GINN repo has no Gray-Scott weights: its only checkpoint (`checkpoints/GINN-model.pt`) is the geometry model. The GS notebooks hold code and plots, no weights.
@@ -123,4 +128,6 @@ The user is a senior researcher with many projects. Default to executive reports
 
 - 🔴 `2d_pde/models.py` uses `nn.init.trunc_normal_(w, 0, std)`, which cuts at absolute ±2: nominal std 3 / 1 gives actual std 1.12 / 0.88. Use `experiments/pde2d_validation.py --trunc_rel` to cut at ±2·std (actual 2.6). Corrected 60-net, 6k-iteration run still finds 2 of 10 references, with 26 members unconverged.
 - 🔴 (2026-12-06) 500 nets x 30k its on the GPU (`pde2d_validation.py --device cuda`, `run_pde2d_overnight.sh`) still finds only refs 1 and 5 (291/208 at sigma 3, 479/21 at sigma 1). These are the only two fully symmetric references. Size and length are not the cause. The 10 references are complete under the square's symmetry group: orbits {1}, {5}, {2,4,6,8}, {3,7,9,10} (checked 2026-12-06). M=48 is even, so r[M//2,M//2] is off-centre; use the mean of the 4 central points as u(1/2,1/2).
+- 🔴 (2026-12-11, recon) Zou's 2D code is public (github.com/ZongrenZou/PINNs_multiple_solutions, `2d_pde/main_2d_case6_high.py`, the run their notebook plots): `trunc_normal_(std=5)` with the default ABSOLUTE +-2 cut (actual std ~1.14), soft boundary penalty (400 boundary points, no hard ansatz), 3000 FIXED collocation points (`data/data_case1.mat`), Adam 1e-3 with x0.1 decay at 20k, 30k its, 500 nets. So our 'truncation fix' moved us AWAY from their code; our hard-BC ansatz and resampled points also differ.
+- 🟢 (2026-12-12) Zou's released script run VERBATIM (`experiments/zou_exact/`, n=100 instead of 500, else unchanged) finds 9/10 references raw (98/100 nets <5%); a 2000-start Newton search confirms exactly 10 solutions. So the gap was our setup (hard BC / resampled points / init / net), not the paper.
 - 🔴 (2026-12-05) The Bratu "27x error at similar loss" was a normalization artifact (absolute errors equal); removed from the report.

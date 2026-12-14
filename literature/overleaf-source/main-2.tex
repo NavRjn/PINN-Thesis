@@ -1,19 +1,21 @@
 \documentclass[runningheads]{llncs}
 %
 \usepackage{graphicx}
-\usepackage{url}
+\usepackage[obeyspaces,spaces]{url}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{array}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{hyperref}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
 \emergencystretch=1.5em % avoids lines running into the margin
 \raggedbottom
 
 \begin{document}
 %
-\title{Recovering Multiple Solutions of Nonlinear PDEs with Physics-Informed Ensembles and Latent Variables}
+\title{Multiple Solutions with Physics-Informed Neural Networks: Initial Amplitude, Reproducibility and the Latent Dimension}
 %
 \titlerunning{Multiple PINN Solutions}
 %
@@ -23,261 +25,211 @@
 %
 \institute{Bachelor's practical work, Johannes Kepler University Linz\\
 Student ID K12334732\\
-Supervisor: \textbf{[TODO: supervisor name]}\\
+Supervisor: \textbf{Eric Volkmann}\\
 \email{hello@navrjn.com}}
 %
 \maketitle
 %
 \begin{abstract}
-Physics-informed neural networks (PINNs) usually return a single solution, even when the underlying PDE has several. We test, against analytic and numerical reference solutions rather than training loss, how reliably and how accurately two kinds of physics-informed models represent such solution sets: ensembles of randomly initialized PINNs, which give a discrete set of candidate solutions, and a latent-variable generator, which tries to parameterize solutions continuously. On the 1D Bratu problem, 400 networks with standard normal initialization put $4.75\%$ $[3.1,7.3]$ of their members on the rarer upper branch, consistent with the $6.2\%$ published by Zou et al., and every member is within 5\% of an analytic solution. The initialization scale controls how often the upper branch is found, and the failures that come with large scales disappear with longer training. For a 2D problem we compute ten reference solutions by finite differences and Newton's method; even at the published ensemble size (500 networks, 30{,}000 iterations) every converged member reaches one of the same two, the only two that share the full symmetry of the problem. For a stationary Gray--Scott generator, latent codes resampled in every iteration collapse to an almost uniform field unless an explicit diversity term is added, which in turn keeps the residual high ($10^{-3}$). Training on ten fixed latent codes, as in the original notebook, keeps accurate and more diverse patterns as the latent dimension grows, but only at the trained codes: at new codes the residual is $10^{2}$--$10^{4}$ times larger, and straight paths between trained codes cross regions that are not solutions. In our setups, the latent variable thus represents a few isolated patterns rather than a continuous family of solutions.
-\keywords{Physics-informed neural networks \and Multiple solutions \and Bratu problem \and Deep ensembles \and Gray--Scott.}
+Physics-informed neural networks (PINNs) return one solution even when a PDE has several. We reproduce two published ways of finding several solutions, ensembles of randomly initialized PINNs (Zou et al.) and a latent-variable generator for stationary Gray--Scott patterns (GINN), and report two main findings. First, which solutions an ensemble finds depends on the amplitude of the initial output field. On a 2D problem with ten solutions, our ensembles built from the paper's description find two and the authors' released script finds nine; the difference is our exact boundary ansatz, which shrinks the initial field about 30-fold, so that all networks end in the two fully symmetric solutions. Multiplying the ansatz by 16, which restores about half of the initial amplitude, sends 40 of 100 networks to other solutions. Second, the Gray--Scott generator works with the paper's learning rate (5 of 5 seeds) but collapses to a near-uniform field with the notebook's default (10 of 10 seeds); the learning-rate drop left commented out in the notebook prevents the collapse (10 of 10 seeds). We also reproduce the 1D Bratu result ($4.75\%$ $[3.1,7.3]\%$ of networks on the upper branch; published $6.2\%$). In open experiments with one seed per setting, the generator gave patterned fields for latent dimensions 1 and 2 but collapsed for 8; it is valid only near the sampled latent codes, and its outputs are near-solutions rather than steady states: their residual (about $10^{-5}$, an imbalance of 20--40\% of the reaction terms) is far above that of steady states (about $10^{-8}$), and time stepping takes them to many different steady states.
+\keywords{Physics-informed neural networks \and Multiple solutions \and Reproducibility \and Deep ensembles \and Latent generator \and Gray--Scott.}
 \end{abstract}
 %
 \section{Introduction}
-Physics-informed neural networks (PINNs) solve PDEs by minimizing the PDE residual of a neural network at collocation points \cite{raissi2019physics}. Many nonlinear PDEs have several, sometimes many, solutions for the same boundary data. A standard PINN is trained from one random initialization and ends in one local minimum of a non-convex loss, so it yields at most one of these solutions, and nothing in the loss tells us which one or whether others exist. Zou et al.\ proposed training an ensemble of PINNs from independent random initializations so that different members can converge to different solutions \cite{zou2025multiple}. Classical numerics finds distinct solutions with deflation \cite{farrell2015deflation} and follows solution branches through a parameter with continuation methods \cite{allgower2003continuation}; homotopy-based PINNs \cite{huang2022hompinns} carry these ideas over to neural networks. Ensembles of independently initialized networks are also the standard tool for uncertainty estimation in deep learning \cite{lakshminarayanan2017simple}, where the spread between members is read as uncertainty; for a PDE with several solutions the same spread can instead mean that members found different solutions.
+Physics-informed neural networks (PINNs) solve PDEs by minimizing the PDE residual of a neural network at collocation points \cite{raissi2019physics}. Many nonlinear PDEs have several solutions for the same boundary data, but a PINN trained from one initialization yields at most one, and its loss does not tell us whether others exist. Classical numerics uses deflation \cite{farrell2015deflation} and continuation \cite{allgower2003continuation}; homotopy-based PINNs \cite{huang2022hompinns} carry these ideas over to neural networks.
 
-An ensemble returns a \emph{discrete} set of candidate solutions. A different approach is to give the network an extra input, a parameter such as $\lambda$ or a latent vector $z$, and let it represent a \emph{continuous} family of solutions, as in the Gray--Scott generator of \cite{berzins2024geometry}. We study both and ask in each case whether the outputs are actually solutions.
+We study two other approaches. Zou et al.\ train an \emph{ensemble} of PINNs from independent random initializations, so that members can converge to different solutions \cite{zou2025multiple} (such ensembles are otherwise used to estimate uncertainty \cite{lakshminarayanan2017simple}). Berzins et al.\ (GINN) train one \emph{generator} with a latent input $z$, so that different $z$ give different solutions, and apply it to stationary Gray--Scott patterns \cite{berzins2024geometry}. We reproduce both, compare the outputs with references, and identify which training settings the reproductions depend on.
 
-\textbf{Research question.} \emph{How reliably can randomly initialized PINN ensembles and latent-variable generators recover the solutions of a PDE with multiple solutions, how accurate are the recovered solutions compared with reference solutions, and which choices (initialization scale, training length, latent dimension) matter?}
+\textbf{Research question.} \emph{How reliably do ensembles and latent generators recover the solutions of PDEs with several solutions, and which settings, in particular the amplitude of the initial output field and the training schedule, does this depend on?} A secondary question is how the latent dimension limits a generator.
 
-The experiments are organized in two parts. \textbf{Part 1} compares our results with the numbers published in \cite{zou2025multiple}: the 1D Bratu problem (Section~\ref{sec:p1bratu}) and a 2D problem with many solutions (Section~\ref{sec:2d}). \textbf{Part 2} contains open experiments: the effect of the initialization scale, of training length and of the parameter $\lambda$ on Bratu (Sections~\ref{sec:sigma}--\ref{sec:lambda}), and the effect of the latent dimension $n_z$ in a Gray--Scott generator (Section~\ref{sec:gs}).
+\textbf{Part 1} (Section~\ref{sec:part1}) compares with published results: the 1D Bratu problem and a 2D problem from \cite{zou2025multiple}, and the Gray--Scott generator of \cite{berzins2024geometry}. \textbf{Part 2} (Section~\ref{sec:part2}) contains open experiments: the initial output amplitude for Bratu, and for Gray--Scott the latent dimension, where latent codes are sampled, and what the generated fields are.
 
 \section{Background}
-\subsection{PINNs and why multiplicity is a problem}
-A PINN represents $u_\phi(x)$ by a neural network and minimizes
-\[\mathcal{L}(\phi)=\frac1N\sum_i r(x_i;u_\phi)^2\]
-for a PDE residual $r$, where derivatives are computed by automatic differentiation \cite{raissi2019physics}. If the PDE has solutions $u^{(1)},u^{(2)},\dots$, each is (up to approximation error) a global minimizer with $\mathcal{L}\approx 0$. Which one gradient descent reaches depends on the initialization $\phi_0$. A single run therefore samples one branch without any indication that others exist. Moreover, small residuals do not guarantee small solution error: the residual measures how well the equation is satisfied at the collocation points, whereas accuracy is the distance to a solution, and the two can differ depending on the conditioning of the PDE operator. We therefore report errors against references, not only losses.
-
-\subsection{Random-initialization ensembles}
-Following \cite{zou2025multiple}, we train $M$ networks in parallel with independent random initializations; weights and biases are drawn from $\mathcal N(0,\sigma^2)$. Distinct members may converge to distinct solutions. In \cite{zou2025multiple} the members are grouped by the solution they reach (for Bratu by whether $u(\tfrac12)<3$) and representatives are refined with a classical solver. We instead compare every member with reference solutions and count how many land near each branch. Training pathologies such as loss imbalance \cite{wang2021understanding} and adaptive weighting \cite{mcclenny2023selfadaptive} are not studied here.
+\subsection{PINNs, multiplicity and ensembles}
+A PINN represents $u_\phi(x)$ with a neural network and minimizes the mean squared PDE residual $r(x_i;u_\phi)$ over a set of collocation points $x_i$ \cite{raissi2019physics}. If the PDE has several solutions, each is a global minimizer with loss $\approx0$, and which one gradient descent reaches depends naturally on the initialization. A small residual does not guarantee a small error, so we report errors against references. Following \cite{zou2025multiple}, an ensemble trains $M$ networks in parallel with weights and biases drawn from $\mathcal N(0,\sigma^2)$. Zou et al.\ refine representatives with a classical solver; we compare every member with references. Loss balancing \cite{wang2021understanding} and adaptive weighting \cite{mcclenny2023selfadaptive} are however not studied.
 
 \subsection{The Bratu problem}
-The 1D Bratu problem is
-\begin{equation}
-u''(x)+\lambda e^{u(x)}=0,\quad x\in(0,1),\qquad u(0)=u(1)=0 .
-\end{equation}
-Its solutions are
-\begin{equation}
-u_\theta(x)=-2\ln\frac{\cosh\!\big((x-\tfrac12)\theta/2\big)}{\cosh(\theta/4)},\qquad \theta=\sqrt{2\lambda}\,\cosh(\theta/4).
-\end{equation}
-The equation for $\theta$ has two roots for $0<\lambda<\lambda_c\approx 3.5138$, one root at $\lambda_c$ and none beyond (\cite{zou2025multiple} give $\lambda_c=3.513830719$). Hence there are two solutions (a ``lower'' and an ``upper'' branch) below the turning point, which makes the problem a standard test case for multiplicity (Fig.~\ref{fig:lambda}, left). For $\lambda=1$ we obtain $\theta\approx1.5172$ and $\theta\approx10.9387$, with midpoint values $u(\tfrac12)\approx0.1405$ and $u(\tfrac12)\approx4.0915$.
+The 1D Bratu problem is $u''+\lambda e^{u}=0$ on $(0,1)$ subject to $u(0)=u(1)=0$. Its solutions are $u_\theta(x)=-2\ln\big[\cosh\!\big((x-\tfrac12)\theta/2\big)/\cosh(\theta/4)\big]$ with $\theta=\sqrt{2\lambda}\,\cosh(\theta/4)$. This equation has two roots for $0<\lambda<\lambda_c\approx 3.5138$, which in turn represent a "lower" and an "upper" branch. For $\lambda=1$, $\theta\approx1.5172$ and $10.9387$, with midpoint values $u(\tfrac12)\approx0.1405$ and $4.0915$.
 
-\subsection{A 2D nonlinear problem and stationary Gray--Scott}
-The 2D problem on $\Omega=(0,1)^2$ is
-\begin{equation}
-0.05\,\Delta u+u^2-2\sin(\pi x)\sin(\pi y)=0,\qquad u|_{\partial\Omega}=0 .
-\end{equation}
-Multiplying by 20 and substituting $w=20u$ gives $\Delta w+w^2=800\sin(\pi x)\sin(\pi y)$, which is the 2D problem of Appendix~B of \cite{zou2025multiple} ($\Delta u+u^2=f$ on $(0,1)^2$ with $u=0$ on the boundary and $f=s\sin(\pi x)\sin(\pi y)$, $s=800$). The quadratic term makes the equation non-monotone, and for a large forcing amplitude $s$ several solutions coexist. Unlike for Bratu, there is no closed form, so the solutions have to be found numerically (Section~\ref{sec:2d}). We impose $u=0$ on $\partial\Omega$ exactly through the ansatz $u=x(1-x)y(1-y)\,\hat u(x,y)$ (cf.\ \cite{sukumar2022exact} for general geometries).
+\subsection{A 2D problem}
+On $\Omega=(0,1)^2$ we solve $0.05\,\Delta u+u^2-2\sin(\pi x)\sin(\pi y)=0$ with $u|_{\partial\Omega}=0$. With $w=20u$ this is $\Delta w+w^2=800\sin(\pi x)\sin(\pi y)$, the 2D problem of Appendix~B of \cite{zou2025multiple}. Several solutions coexist and there is no closed form (Section~\ref{sec:2d}). In our implementation the boundary condition is imposed exactly by the ansatz $u=x(1-x)y(1-y)\,\hat u(x,y)$ (cf.\ \cite{sukumar2022exact}).
 
-The Gray--Scott system \cite{gray1984autocatalytic,pearson1993complex}
-\begin{align}
-\partial_t u &= D_u\Delta u-uv^2+F(1-u), &
-\partial_t v &= D_v\Delta v+uv^2-(F+k)v
-\end{align}
-forms patterns whose taxonomy was mapped in \cite{pearson1993complex}. We do not solve this time-dependent system but, like \cite{berzins2024geometry}, the \emph{stationary} problem $0=D_u\Delta u-uv^2+F(1-u)$, $0=D_v\Delta v+uv^2-(F+k)v$ on a $64\times64$ periodic grid, discretized with finite differences. The network maps a spatial grid and a latent vector $z\sim\mathcal N(0,\sigma^2 I_{n_z})$ to $(u,v)$, so each $z$ selects a candidate steady state. The setup follows the reaction--diffusion experiment in Appendix~B.1 of \cite{berzins2024geometry}: the stationary equations with $D_v=1.2\times10^{-5}$, $D_u=2D_v$, $F=0.028$, $k=0.057$ on the periodic unit square, finite differences on a $64\times64$ grid, two SIREN networks (hidden widths 256 and 128, $\omega_0=3$), a latent variable for diverse solutions, a loss term that rewards non-zero gradients to avoid uniform solutions, and Adam with learning rate $10^{-3}$ for 20{,}000 epochs. The paper does not state the latent dimension. It describes the solution set as infinite and the generated patterns as morphing continuously along latent-space interpolations; Section~\ref{sec:gs} examines whether our generators, built after this description, behave the same way.
+\subsection{Stationary Gray--Scott and the GINN generator}\label{sec:gsbg}
+The Gray--Scott system \cite{gray1984autocatalytic,pearson1993complex} is $\partial_t u = D_u\Delta u-uv^2+F(1-u)$, $\partial_t v = D_v\Delta v+uv^2-(F+k)v$. Like \cite{berzins2024geometry} we solve the \emph{stationary} problem (left-hand sides set to zero) on the periodic unit square with $D_v=1.2\times10^{-5}$, $D_u=2D_v$, $F=0.028$, $k=0.057$, discretized by finite differences on a $64\times64$ grid. A generator maps a grid point and a latent vector $z$ to $(u,v)$. Its loss is the mean squared stationary residual over the grid and a batch of latent codes, minus a small reward for large spatial gradients that keeps it away from uniform fields. Appendix~B.1 of \cite{berzins2024geometry} uses two SIREN networks (hidden widths 256 and 128, $\omega_0=3$) and Adam with learning rate $10^{-3}$ for 20{,}000 epochs (one batch per epoch, so we call them iterations). It does not state the latent dimension. It describes the solution set as infinite and shows patterns that morph continuously along latent interpolations.
 
-\section{Experiments}\label{sec:setup}
-All experiments use our PyTorch code\footnote{\url{https://github.com/navrjn/PINN-thesis}} (scripts and hardware in the appendix). For Bratu, unless stated otherwise: an ensemble of $M=50$ networks (2 hidden layers of 50 tanh units; the input is $(x,\lambda)$ and $u=x(1-x)\,\mathrm{NN}$), weights and biases from $\mathcal N(0,\sigma^2)$, Adam with learning rate $10^{-3}$, 100 equispaced collocation points, evaluation on a separate 401-point grid. A member counts as \emph{successful} if its relative $L^2$ error to the closest analytic branch is below 5\%; it is assigned to that branch, otherwise it \emph{failed}. Confidence intervals are 95\% Wilson intervals. The differences to the setup of \cite{zou2025multiple} are that we feed $\lambda$ to the network and use biases drawn from the same normal distribution as the weights; we did not try to match every detail. The $\lambda$ input comes from our code base, which was written to train one network over a range of $\lambda$; here every ensemble is trained at a single $\lambda$, so the input is a constant and only shifts the first-layer biases (by $\lambda$ times a random weight, which widens their spread from $\sigma$ to $\sigma\sqrt{1+\lambda^2}$). Note that $\mathcal N(0,1)$ is a much larger scale than the usual Xavier initialization (standard deviation $\sqrt{2/(50+50)}\approx0.14$ for the hidden layers); we follow \cite{zou2025multiple} because the large scale is what spreads the members over different solutions, and Section~\ref{sec:sigma} shows that at $\sigma=0.5$ no member reaches the upper branch.
+The parameters lie just past a saddle-node ($4(F+k)^2-F=9\times10^{-4}$, as computed in the authors' notebook), so the only uniform steady state is $(u,v)=(1,0)$; but the nearly uniform field $(u,v)\approx(0.46,0.18)$ has mean squared residual $\approx7\times10^{-8}$, lower than any pattern we obtained.
 
-\section{Part 1: comparison with published results}
+\section{Setup and evaluation measures}\label{sec:setup}
+All experiments use our PyTorch code\footnote{\url{https://github.com/navrjn/PINN-thesis}; scripts, commands, seeds and hardware are listed in Appendix~\ref{app:repro}.}, or third-party code that our scripts run unchanged.
+
+\textbf{Ensembles.} Bratu, unless stated otherwise: $M=50$ networks with 2 hidden layers of 50 tanh units, input $(x,\lambda)$, ansatz $u=x(1-x)\,\mathrm{NN}$, weights and biases from $\mathcal N(0,\sigma^2)$, Adam (lr $10^{-3}$), 100 equispaced collocation points. Each ensemble is trained at one fixed $\lambda$, so the $\lambda$ input only widens the first-layer bias spread. $\mathcal N(0,1)$ is much larger than Xavier initialization; we follow \cite{zou2025multiple} because it spreads the members over solutions. For Bratu and the 2D problem, a member is \emph{successful} if its relative $L^2$ error to the closest reference solution is below 5\% (2D: evaluated at the $48\times48$ interior nodes of the finite-difference references); it is then assigned to that reference, otherwise it \emph{failed}. Intervals for fractions are 95\% Wilson intervals.
+
+\textbf{Gray--Scott measures} (on the $64\times64$ grid). The \emph{residual} is the mean of $r_u^2+r_v^2$ with the discrete operators of the authors' notebook; our implementation gives the notebook's own value to within a relative $3\times10^{-7}$ in every run. For orientation: the reaction terms $F(1-u)$ and $uv^2$ are of order $10^{-2}$, so a residual of $10^{-4}$ corresponds to an RMS imbalance as large as the terms themselves, and $5\times10^{-6}$ to about 20\%. The \emph{contrast} is the standard deviation of $v$ over the pixels. A field is \emph{near-uniform} (and a generator \emph{collapsed}) if its contrast is below $0.02$; for a generator we use the median over codes with $|z|\le1$. The \emph{dominant wavenumber} $k_\mathrm{dom}$ is $|k|$ of the largest Fourier coefficient of $v-\bar v$, in periods per domain length. The \emph{shift-aligned correlation} of two fields is their correlation after the best periodic translation; because it is a maximum over all translations, two unrelated generated labyrinths give about $0.3$ (median $0.28$ over 42 pairs of fields from different networks), not 0. The \emph{valid radius} $r_b$ is the smallest latent radius at which the median residual exceeds $10^{-4}$ or the median contrast falls below $0.05$ (medians over $z=\pm r$ for $n_z=1$ and over 16 fixed random directions for $n_z>1$; radii in steps of 0.25). These thresholds were fixed before the runs and mark fields that are clearly not solutions, not accurate ones. For the \emph{time-stepping check} we take explicit Euler steps of the time-dependent system with $\Delta t=1$ in grid units ($D_u=0.1$, $D_v=0.05$). ``Stay'' is the shift-aligned correlation of $v$ before and after 5000 steps, ``relaxed contrast'' the contrast after 5000 steps. \emph{Reference patterns} are 16 fields time-stepped for 20{,}000 steps from $(u,v)=(1,0)$ with five $8\times8$ squares set to $(0.5,0.25)$ plus 1\% noise: residual $4.8\times10^{-9}$, contrast $0.10$, $k_\mathrm{dom}\approx7$, stay $0.89$--$0.96$.
+
+\section{Part 1: comparison with published results}\label{sec:part1}
 \subsection{Bratu: fraction of upper-branch solutions}\label{sec:p1bratu}
-Zou et al.\ report (their Table 1) the fraction of networks with $u(\tfrac12)>3$ after 20{,}000 iterations, for networks with two hidden layers of 50 units and $\mathcal N(0,1^2)$ initialization, as $0.062$ (from 10{,}000 networks). Since the analytic midpoints are $0.14$ and $4.09$, this is the fraction on the upper branch. We trained $M=400$ networks for 20{,}000 iterations ($\lambda=1$, $\sigma=1$) and obtain $19/400=0.0475$ (95\% interval $[0.031,0.073]$), which contains the published value (Table~\ref{tab:p1}, Fig.~\ref{fig:big}). The five repetitions of the $M=50$, 5000-iteration setting in Section~\ref{sec:sigma} give $16/250=0.064$ ($[0.040,0.101]$). All 400 members are within 5\% of an analytic branch (median relative $L^2$ error $1.1\times10^{-3}$); the published procedure only classifies the members and refines representatives with a classical solver, so this accuracy statement is new.
+Zou et al.\ report the fraction of networks with $u(\tfrac12)>3$ after 20{,}000 iterations (2 hidden layers of 50 units, $\mathcal N(0,1)$ initialization) as $0.062$, from 10{,}000 networks (their Table~1). Since the analytic midpoints are $0.14$ and $4.09$, this is the upper-branch fraction. We trained $M=400$ networks for 20{,}000 iterations ($\lambda=1$, $\sigma=1$) and obtain $19/400=0.0475$ (95\% interval $[0.031,0.073]$), which contains the published value . Five repetitions of the $M=50$, 5000-iteration setting (Section~\ref{sec:sigma}) give $16/250=0.064$ ($[0.040,0.101]$). All 400 members are within 5\% of an analytic branch (median relative $L^2$ error $1.1\times10^{-3}$). This per-member accuracy check is not part of the published procedure.
 
-\begin{table}[t]
-\centering
-\caption{Part 1: comparison with \cite{zou2025multiple}. ``Ours'' uses $\lambda=1$, $\sigma=1$ for Bratu.}
-\label{tab:p1}
-\small
-\begin{tabular}{@{}L{3.2cm}L{3.4cm}L{5.2cm}@{}}
-\toprule
-Quantity & Published & Ours\\
-\midrule
-Bratu turning point $\lambda_c$ & 3.513830719 & 3.5138 (root of $\theta$-equation)\\
-Bratu, fraction with $u(\tfrac12)>3$ & 0.062 (10{,}000 nets) & 0.0475 [0.031, 0.073] (400 nets, 20k its)\\
- & & 0.064 [0.040, 0.101] (5$\times$50 nets, 5k its)\\
-2D problem, number of solutions & ten patterns (500 nets, 30k its) & ten by FD/Newton; ensemble finds 2 (500 nets, 30k its, $\sigma=1$ and $3$)\\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{2D problem: our ensembles and the released code}\label{sec:2d}
+\textbf{Reference solutions.} With second-order finite differences ($48\times48$ interior points) and damped Newton iterations from 400 random smooth initial guesses we found ten distinct solutions (Fig.~\ref{fig:2d}), the number of patterns reported in \cite{zou2025multiple}. A second search from 2000 random starts (smooth modes up to $5\times5$) found the same ten and no others. The set is closed under the symmetries of the square: two fully symmetric solutions (references 1 and 5) and two groups of four symmetry images (2, 4, 6, 8 and 3, 7, 9, 10). The paper notes two further patterns from earlier work; our search does not prove that none exist.
+
+
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.55\textwidth]{figures/bratu_big_hist.png}
-\caption{Bratu, $\lambda=1$, $\sigma=1$, 400 networks, 20{,}000 iterations: histogram of $u(\tfrac12)$ (log scale). Dashed lines: analytic values $0.1405$ and $4.0915$. 19 members lie on the upper branch.}
-\label{fig:big}
-\end{figure}
-
-\subsection{A 2D problem against numerical references}\label{sec:2d}
-We computed reference solutions with a second-order finite-difference discretization ($48\times48$ interior points) and damped Newton iterations from 400 random smooth initial guesses, keeping distinct converged solutions. This gave ten solutions (Fig.~\ref{fig:2d}), matching the number of patterns reported in \cite{zou2025multiple}. The problem is unchanged by the reflections and rotations of the square, so these map solutions to solutions; we checked that our set is closed under them. It consists of two solutions that are invariant under all of them (references 1 and 5) and two groups of four images of each other (references 2, 4, 6, 8 and 3, 7, 9, 10). The values at the centre range from $-1.07$ to $3.08$.
-
-We then trained ensembles with 2 hidden layers of 50 tanh units (Adam, $10^{-3}$, 1000 random collocation points per step), with weights and biases drawn from a normal distribution truncated at $\pm2\sigma$. In first, smaller runs ($M=60$, 6000 iterations) we had used PyTorch's default truncation, which cuts at the absolute values $\pm2$, so the nominal scales $\sigma=3$ and $1$ had actual standard deviations of only $1.12$ and $0.88$; these runs reached only references 1 and 5, and with the corrected truncation 26 of 60 members had not converged after 6000 iterations. We therefore repeated the experiment at the size used in \cite{zou2025multiple}: $M=500$ networks and 30{,}000 iterations, for $\sigma=3$ and $\sigma=1$ (about 2.2 hours each on the GPU). Training now converged for practically every member (one failure at $\sigma=3$, none at $\sigma=1$; median relative error to the closest reference $5.9\times10^{-4}$ and $2.1\times10^{-4}$). Still, all members reached one of the same two references (Fig.~\ref{fig:2d}): 291 and 479 members the negative solution (reference 1), 208 and 21 members the central peak (reference 5, $u(\tfrac12,\tfrac12)=3.08$). The other eight references were not found by any of the 1000 networks. A larger $\sigma$ shifts members from reference 1 to reference 5, as it shifts them to the upper branch for Bratu, but it does not open up new solutions. References 1 and 5 are exactly the two solutions that share the full symmetry of the problem; none of the eight non-symmetric ones was found. So in our setup ensemble size and training length are not the reason for the gap to \cite{zou2025multiple}, who report all ten patterns; the remaining differences (network details, their FEM refinement, collocation sampling) are untested.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/pde2d_branches.png}
-\caption{The ten reference solutions of the 2D problem (finite differences + Newton). ``found'': number of the 500 ensemble members whose closest reference is this solution with relative error below 5\%, for $\sigma=3$ / $\sigma=1$ (30{,}000 iterations). Each panel has its own colour scale.}
+\includegraphics[width=0.62\textwidth]{figures/pde2d_branches.png}
+\caption{The ten reference solutions of the 2D problem (finite differences + Newton). The ``found'' counts in the panels are for our ensembles ($\sigma=3$ / $\sigma=1$, 500 networks each, seed 0); all counts are compared in Fig.~\ref{fig:2dcounts}. Each panel has its own colour scale.}
 \label{fig:2d}
 \end{figure}
 
-\section{Part 2: open experiments}
-\subsection{Initialization scale, accuracy and failures (Bratu)}\label{sec:sigma}
-We vary $\sigma\in\{0.5,1,2,3\}$ with $M=50$ members, 5000 iterations, $\lambda=1$, and repeat each setting with five different seeds. Table~\ref{tab:bratu} and Fig.~\ref{fig:seeds} summarize the results against the analytic reference.
+\textbf{Our ensembles.} Our implementation follows the paper's description (truncated normal initialization, $M=500$, 30{,}000 iterations) and fills in what the paper does not state: 2 hidden layers of 50 tanh units (as in the released script), exact boundary ansatz, constant learning rate $10^{-3}$, 1000 collocation points resampled every step (Table~\ref{tab:zoucode}). With truncation at $\pm2\sigma$, $\sigma=1$ and $3$ give weight standard deviations of $0.88$ and $2.64$. Practically every member converged (one failure at $\sigma=3$; median relative error $2.1\times10^{-4}$ and $5.9\times10^{-4}$), and all reached reference 1 or 5: 479 / 21 for $\sigma=1$, 291 / 208 for $\sigma=3$ (Fig.~\ref{fig:2dcounts}). Earlier runs (60 networks, 6000 iterations) with PyTorch's default truncation at absolute $\pm2$ (std.\ $0.88$ and $1.12$) also reached only references 1 and 5 (58 / 2 and 55 / 5).
 
-\begin{table}[t]
-\centering
-\caption{Bratu, $\lambda=1$, 5000 Adam iterations, five ensembles of 50 members per row. Upper branch and failed: mean $\pm$ standard deviation over the five ensembles. Median residual and error are over the 250 members.}
-\label{tab:bratu}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-$\sigma$ & upper (\%) & failed (\%) & median residual & median $L^2$ error\\
-\midrule
-0.5 & $0.0\pm0.0$ & $0.0\pm0.0$ & $4.0\times10^{-6}$ & $4.9\times10^{-5}$\\
-1 & $6.4\pm3.3$ & $0.0\pm0.0$ & $1.4\times10^{-4}$ & $1.4\times10^{-4}$\\
-2 & $28.0\pm2.5$ & $3.6\pm1.7$ & $3.7\times10^{-2}$ & $1.1\times10^{-3}$\\
-3 & $34.8\pm8.4$ & $34.8\pm6.7$ & $2.2$ & $1.9\times10^{-2}$\\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{The released code.} We then ran the authors' released training script\footnote{\url{https://github.com/ZongrenZou/PINNs_multiple_solutions}, \texttt{2d\_pde/main\_2d\_case6\_high.py}, the run that their 2D notebook plots.} unchanged except for 100 instead of 500 networks (one run, 30{,}000 iterations, 88 minutes on our GPU). Without any refinement, 98 of 100 raw networks are within 5\% of a reference and 9 of the 10 references are found: counts 4/6/1/5/68/5/1/7/1/0 for references 1--10 (Fig.~\ref{fig:2dcounts}). The missing reference 10 is a symmetry image of references 3, 7 and 9, so all four symmetry classes are represented. The median error ($1.2\times10^{-2}$) is larger than in our runs, probably partly because the script imposes the boundary condition only by a penalty (median boundary maximum $|u|=0.016$). Refining each network output with Newton's method changes no assignment; the two unconverged networks go to references 2 and 8.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/bratu_seeds.png}
-\caption{Bratu, $\lambda=1$, five ensembles per $\sigma$. Left, middle: fractions per ensemble (small dots) and mean $\pm$ s.d. Right: final residual loss versus relative $L^2$ error to the closest analytic solution for every member.}
-\label{fig:seeds}
+\includegraphics[width=0.72\textwidth]{figures/pde2d_found_counts.png}
+\caption{2D problem: share of members within 5\% of each reference (counts printed above the bars). Our implementation with $\sigma=1$ and $\sigma=3$ (500 networks each, 30{,}000 iterations, seed 0) and the authors' released script run unchanged (100 networks, 30{,}000 iterations, one run).}
+\label{fig:2dcounts}
 \end{figure}
-
-\paragraph{Larger $\sigma$ finds more upper-branch solutions.} At $\sigma=0.5$ no ensemble found the upper branch (0/250, 95\% interval $[0,0.015]$); at $\sigma=2$ every ensemble did (70/250). Comparing the per-ensemble upper fractions of $\sigma=0.5$ and $\sigma=2$ (5 versus 5 ensembles) gives a Mann--Whitney $p<0.01$, which is the smallest value attainable with five ensembles per group.
-
-\paragraph{Residual, error and the choice of error measure.} Across all 1000 members of the $\sigma$ sweep, residual and error are rank-correlated (Spearman $\rho=0.77$ for the relative and $0.90$ for the absolute error), but within one decade of residual the absolute error still spans 1.5 to 2.4 decades (5th to 95th percentile; Fig.~\ref{fig:seeds}, right, shows the relative error), so a small loss is a useful but not a sufficient indication of accuracy. The comparison between branches depends on how the error is normalized. At $\sigma=2$, successful lower-branch and upper-branch members (171 and 70, pooled over the five ensembles) have median relative errors of $2.1\times10^{-3}$ and $7.8\times10^{-5}$, a factor of 27. This factor is almost exactly the ratio of the norms of the two solutions ($2.76/0.10$): the absolute root-mean-square errors are the same, $2.1\times10^{-4}$ on both branches (Mann--Whitney $p=0.31$, descriptive). The networks are therefore equally accurate on both branches in absolute terms. Our 5\% success threshold on the relative error is correspondingly about 27 times stricter in absolute terms on the lower branch. This matters little here: at $\sigma=2$, five of the nine failed members are lower-branch members with relative errors of 5--8\% that an absolute threshold would accept, but all five have residuals above 1, i.e.\ they have not converged.
-
-\subsection{Are the failures a training-length effect?}\label{sec:long}
-For large $\sigma$, 5000 iterations do not converge (median residual $2.2$ at $\sigma=3$). We repeated the first ensemble ($M=50$) with 20{,}000 iterations. At $\sigma=3$ the number of failed members dropped from 17 to 1, the median error from $1.4\times10^{-2}$ to $8.7\times10^{-4}$, and the members split 25 lower / 24 upper; at $\sigma=2$ failures dropped from 2 to 0. So the failures in Table~\ref{tab:bratu} are mostly non-converged runs, and with enough iterations a large initialization scale finds the upper branch about as often as the lower one. This is a single ensemble per setting.
-
-\subsection{Dependence on $\lambda$}\label{sec:lambda}
-We trained one ensemble ($M=50$, $\sigma=2$, 5000 iterations) for each $\lambda\in\{0.5,1,2,3,3.4\}$ (Fig.~\ref{fig:lambda}). The members lie on the analytic curve of midpoint values even at $\lambda=3.4$, close to $\lambda_c$, where the two branches are close together. The number of upper-branch members was $12,14,24,23,17$ of 50 and at most 3 members failed in every ensemble. We see no collapse of the upper-branch recovery towards the turning point in this range; with one ensemble per $\lambda$ differences of a few members are within sampling noise. Since $\lambda$ is a network input, changing $\lambda$ also widens the spread of the first-layer biases (Section~\ref{sec:setup}), so this sweep does not separate the effect of $\lambda$ from that of the initialization scale.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/bratu_lambda.png}
-\caption{Left: analytic midpoint value $u(\tfrac12)$ of both branches versus $\lambda$ (black) and ensemble members (dots, $\sigma=2$, slightly jittered in $\lambda$). Right: fraction of upper-branch and failed members.}
-\label{fig:lambda}
-\end{figure}
-
-\subsection{Gray--Scott: latent dimension and patterns}\label{sec:gs}
-We trained the stationary Gray--Scott generator described above with $D_u=0.1$, $D_v=0.05$ in grid units (divided by $N^2=64^2$ these are the $D_u=2.4\times10^{-5}$, $D_v=1.2\times10^{-5}$ above), $F=0.028$, $k=0.057$ (SIREN with positional encoding, $\sigma=1$, diversity weight $5\times10^{-4}$, 3000 Adam iterations, batch of 10 latent samples) for $n_z\in\{1,3,8\}$ and three seeds each. We evaluate 32 new latent samples per model with four measures (Table~\ref{tab:gs}): the stationary \emph{residual}, i.e.\ the mean of $r_u^2+r_v^2$ over the $64^2$ grid points with the discrete operators of the training loss (median over the 32 samples); the \emph{drift}, the relative change $\|v_T-v\|/\|v\|$ after $T=1000$ explicit Euler steps of the time-dependent system with $\Delta t=1$ on the same periodic grid; the \emph{diversity}, the root-mean-square pixel distance of each $v$-field to its nearest neighbour among the 32 samples, averaged over samples (this distance is not invariant to translation, so a shifted copy of a pattern counts as different, and it grows with the pattern's contrast; we use it only to compare our generators with each other); and the \emph{dominant wavenumber}, $|k|$ of the largest Fourier coefficient of $v-\bar v$, in periods per domain length. As a reference we time-stepped the time-dependent system for 20{,}000 steps from 16 random initial conditions (five seeded squares plus noise).
 
 \begin{table}[t]
 \centering
-\caption{Gray--Scott generator with latent codes resampled in every iteration and diversity term $5\times10^{-4}$, 3 seeds per $n_z$ (mean $\pm$ s.d.), 3000 iterations. Measures as defined in the text. Middle block: a longer run of $n_z=8$ (20{,}000 iterations, one seed) and the default configuration $n_z=3$, $\sigma=2$ without diversity term (20{,}000 iterations, one seed). Last row: time-stepped reference patterns.}
-\label{tab:gs}
-\scriptsize
-\begin{tabular}{@{}lcccc@{}}
-\toprule
- & residual & drift (1000 steps) & diversity & dominant wavenumber\\
-\midrule
-$n_z=1$ & $1.2\times10^{-3}\pm1\times10^{-4}$ & 1.0 & $0.16\pm0.003$ & $1.25\pm0.06$\\
-$n_z=3$ & $1.4\times10^{-3}\pm2\times10^{-5}$ & 1.0 & $0.43\pm0.03$ & $1.24\pm0.07$\\
-$n_z=8$ & $1.5\times10^{-3}\pm4\times10^{-5}$ & 1.0 & $0.54\pm0.006$ & $2.2\pm0.35$\\
-\midrule
-$n_z=8$, 20k its & $1.8\times10^{-3}$ & 1.0 & 0.58 & 2.1\\
-$n_z=3$, no div.\ term & $8\times10^{-8}$ & 1.0 & 0.001 & 1.1\\
-\midrule
-time-stepped reference & $4.8\times10^{-9}$ & 0.04 & 0.12 & 7.0\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.8\textwidth]{figures/gs_latentdim.png}
-\caption{Generated $v$-fields for the first six latent samples (3000 iterations, seed 0) for $n_z=1,3,8$, and time-stepped reference patterns (top row).}
-\label{fig:gsdim}
-\end{figure}
-
-Three observations follow. (i) The diversity of the generated patterns increases with the latent dimension, from $0.16$ ($n_z=1$) to $0.43$ ($n_z=3$) and $0.54$ ($n_z=8$); this is consistent across seeds. (ii) None of the generators solves the stationary equations accurately: residuals are about $10^{-3}$, whereas the time-stepped reference has $5\times10^{-9}$. The patterns are also not steady states of the time-dependent system: after 1000 steps $v$ has changed by about 100\% of its norm, for the reference only by 4\%. Longer training (20{,}000 iterations) did not lower the residual. In the loss, the residual competes with a term that rewards large gradients and with the diversity term, and without the latter ($n_z=3$, $\sigma=2$) the generator collapses to an almost uniform field with tiny residual ($8\times10^{-8}$, diversity $0.001$). A small loss therefore says little about whether a useful pattern was found. (iii) The generated patterns are much coarser than the reference (dominant wavenumber 1--2 versus 7).
-
-\paragraph{Why do patterns disappear? Training dynamics.} The reaction kinetics have the exact uniform solution $(u,v)=(1,0)$. For our parameters, which lie just past a saddle-node ($4(F+k)^2-F=9\times10^{-4}>0$), there is no other uniform steady state, but there is a near-solution, the nearly uniform state $(u,v)\approx(0.46,0.18)$ with residual $2.7\times10^{-4}$ (loss $7\times10^{-8}$). The collapsed models converge to this state; its loss is lower than that of any pattern we found ($10^{-5}$), so the residual loss prefers it. The only term that opposes it rewards large gradients, is capped (at weight $10^{-4}$ in the default setting) and is therefore small. We tracked contrast (standard deviation of $v$ over pixels), residual and diversity during training (Table~\ref{tab:gsfail}). The configuration $n_z=3$, $\sigma=2$ (20{,}000 iterations) starts with patterns but flattens smoothly to a uniform field (contrast $0.09\to0.001$ within about 8000 iterations, final residual $7\times10^{-8}$). With a narrow latent distribution ($n_z=1$, or $n_z=3$ with $\sigma=0.5$) the patterns persist with contrast about $0.11$, but the generated patterns then hardly differ from each other (diversity $0.02$). A ten times larger learning rate ($10^{-2}$) first keeps the patterns, then a loss spike (around iteration 2250) throws the model into the uniform state; at that moment the pattern state still had the \emph{lower} total loss, so this is an optimization instability and not the optimum. Increasing the gradient-reward weight to $10^{-3}$ or using a soft clip with weight $10^{-2}$ did not prevent the flattening. Only the diversity term gives high contrast and diversity together, at the price of a residual of about $10^{-3}$. Finally, even the persistent patterns are not steady states: their residual ($10^{-5}$) is four orders of magnitude above that of the time-stepped reference, and they change by about 100\% in 1000 time steps.
-
-\begin{table}[t]
-\centering
-\caption{Gray--Scott training outcomes (one seed each, $w_\mathrm{grad}=10^{-4}$, lr $10^{-3}$ unless stated). Contrast: std.\ of $v$ over pixels; the reference has $0.10$.}
-\label{tab:gsfail}
-\scriptsize
-\begin{tabular}{@{}p{5.2cm}p{2.5cm}p{1.2cm}p{1.4cm}p{1.6cm}@{}}
-\toprule
-Setting & outcome & contrast & residual & diversity\\
-\midrule
-$n_z=1$, $\sigma=1$, 3000 its & persists & 0.11 & $6\times10^{-6}$ & 0.018\\
-$n_z=1$, $\sigma=1$, lr $10^{-2}$ & collapse after spike & 0.0005 & $4\times10^{-6}$ & 0.0\\
-$n_z=3$, $\sigma=0.5$, 4000 its & persists & 0.10 & $9\times10^{-6}$ & 0.022\\
-$n_z=3$, $\sigma=1$, 4000 its & slow flattening & 0.04 & $3\times10^{-5}$ & 0.040\\
-$n_z=3$, $\sigma=2$, 20k its & flattens to uniform & 0.001 & $7\times10^{-8}$ & 0.0004\\
-$n_z=3$, $\sigma=1$, $w_\mathrm{grad}=10^{-3}$ & slow flattening & 0.03 & $2\times10^{-4}$ & 0.028\\
-$n_z=3$, $\sigma=2$, soft clip, $w_\mathrm{grad}=10^{-2}$ & slow flattening & 0.02 & $3\times10^{-4}$ & 0.023\\
-$n_z=8$, $\sigma=1$, $w_\mathrm{grad}=10^{-3}$ & slow flattening & 0.02 & $2\times10^{-4}$ & 0.020\\
-$n_z=8$, $\sigma=1$, diversity term $5\times10^{-4}$ & persists & 0.48 & $1.8\times10^{-3}$ & 0.58\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{Fixed latent codes.} In the public notebook that accompanies \cite{berzins2024geometry} the ten latent codes are drawn once and kept fixed, the learning rate is $10^{-2}$, and training stops after 1000 iterations; the paper itself states learning rate $10^{-3}$ and 20{,}000 epochs. We replicated its training cell with our own code. With these settings our residual after 1000 iterations, $1.5\times10^{-5}$, is of the order of the $1.05\times10^{-5}$ logged in the notebook, but continuing the same run to 3000 iterations also collapses to the uniform field. Resampling the codes in every iteration collapses in the same way. With fixed codes and learning rate $10^{-3}$ the patterns persist (Table~\ref{tab:gsfixed}). Diversity grows with the latent dimension, from $0.03$ ($n_z=1$) to $0.13$ ($n_z=3$) and $0.19$ ($n_z=8$); these values are lower than in Table~\ref{tab:gs} because no diversity term is used here, and the residual at the trained codes stays at about $10^{-5}$. However, the residual at 32 new latent codes is $3.5\times10^{-3}$, $3.9\times10^{-2}$ and $9.6\times10^{-2}$: the network reproduces ten patterns but is not a generator of solutions over the latent space, and the larger the latent dimension, the worse the generalization. Fixed codes with $n_z=8$ therefore give diverse patterns at the trained codes only.
-
-\begin{table}[t]
-\centering
-\caption{Gray--Scott with ten fixed latent codes ($\sigma=1$, lr $10^{-3}$, 3000 iterations, 3 seeds, mean). ``trained'': the ten training codes; ``new'': 32 unseen codes.}
-\label{tab:gsfixed}
+\caption{2D problem: setup in the paper \cite{zou2025multiple}, in the authors' released script, and in our implementation.}
+\label{tab:zoucode}
 \small
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}L{2.3cm}L{3.0cm}L{3.3cm}L{3.3cm}@{}}
 \toprule
- & residual (trained) & diversity (trained) & residual (new) & diversity (new)\\
+ & Paper & Released script & Ours\\
 \midrule
-$n_z=1$ & $9\times10^{-6}$ & 0.03 & $3.5\times10^{-3}$ & 0.03\\
-$n_z=3$ & $1.3\times10^{-5}$ & 0.13 & $3.9\times10^{-2}$ & 0.23\\
-$n_z=8$ & $1.9\times10^{-5}$ & 0.19 & $9.6\times10^{-2}$ & 0.29\\
+Initialization & truncated normal, std.\ 3; bounds not stated & nominal std.\ 5, cut at $\pm2$ (actual $1.14$) & cut at $\pm2\sigma$, $\sigma=1,3$ (actual $0.88$, $2.64$); first runs cut at $\pm2$ (actual $0.88$, $1.12$)\\
+Boundary condition & not stated & penalty on 400 boundary points & exact, $u=x(1-x)y(1-y)\,\hat u$\\
+Collocation points & not stated & 3000, fixed & 1000, resampled every step\\
+Network & not stated & 2 hidden layers, 50 tanh units & same\\
+Learning rate & not stated & $10^{-3}$, $10^{-4}$ after 20{,}000 its & $10^{-3}$ throughout\\
+Members, iterations & 500, 30{,}000 & 500, 30{,}000 (we ran 100) & 500, 30{,}000\\
+Refinement & FEM with Gauss--Newton & not in the repository & none\\
+Result & ten patterns & 9 of 10 references (98/100 within 5\%) & 2 of 10 (refs.\ 1 and 5)\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Interpolation between trained codes, and local solution geometry.} For the fixed-code generators we evaluated the residual along straight lines between consecutive trained latent codes (Fig.~\ref{fig:interp}). For $n_z=3$ and $8$ the residual rises from $10^{-5}$ at the codes to a median maximum of $8\times10^{-3}$ and $4\times10^{-2}$ (barriers of about 600 and 1700), and only about 10\% of each path stays below $10^{-4}$: interpolated codes do not give solutions, and the trained patterns (relative distance about 1) behave like isolated points in latent space. So, in our generators, distinct patterns are not connected by a continuous path of solutions. This does not contradict the continuously morphing patterns reported in \cite{berzins2024geometry}, whose trained model is not public and whose training details may differ from ours; it shows that the behaviour is not automatic for this kind of generator. For $n_z=1$ there is no barrier, but neighbouring codes give nearly the same pattern (relative distance $0.13$). We also tried to refine the generated patterns into exact discrete steady states with damped Gauss--Newton and to count near-zero singular values of the Jacobian, to test whether the solutions are isolated up to translation. The refinement did not converge (residual RMS reduced from about $3\times10^{-3}$ only to $10^{-4}$), and the smallest singular values form a dense continuum from $10^{-6}$ to $10^{-4}$ for both the generated patterns and a time-stepped reference pattern, with no gap that singles out the two translation modes. This test is therefore inconclusive: the patterns have many soft directions, but we cannot say whether the solution set is isolated.
+\textbf{Which difference matters?} The paper's description alone did not suffice to reproduce the result. The following factors from the released code proved essential: The weight standard deviations we tried bracket the script's ($0.88$ and $2.64$ at full length; $1.12$ vs the script's $1.14$ only in our first runs with 60 networks and 6000 iterations), and ensemble size and training length match the paper. While none of these alone explains the gap, the amplitude of the initial \emph{output field} together does. The exact boundary ansatz multiplies the network by $x(1-x)y(1-y)\le1/16$, which shrinks the initial field about 30-fold (median RMS over 100 initializations $6.19\to0.20$), so all members start close to $u=0$. We changed the released script one factor at a time (100 networks each, otherwise unchanged). With the exact ansatz, all 100 networks end in reference 1 (90) or reference 5 (10), as in our own runs (0/100 elsewhere, 95\% Wilson interval $[0,3.7]\%$); with the same ansatz multiplied by 16, which restores about half of the initial amplitude (median RMS $3.26$ vs $6.19$), 40 networks end outside references 1 and 5 ($[30.9,49.8]\%$) and eight references are found (released script: 26 and nine). The boundary treatment itself is therefore not the cause; the shrunken initial field is. Under Adam, whose steps hardly depend on the size of the gradient, the factor 16 also makes the output field move about 16 times faster per step, so this comparison alone does not separate the initial amplitude from a larger effective learning rate. We therefore also trained $u=x(1-x)y(1-y)(\mathrm{NN}+15\,\mathrm{NN}_0)$, with $\mathrm{NN}_0$ a frozen copy of the initial network: the initial field is 16 times larger, the parameter updates move the output no faster than with the plain ansatz, but the network has to work against a fixed offset. This run ended with 30 networks outside references 1 and 5 ($[21.9,39.6]\%$) and found all ten references, so the initial amplitude, not the faster-moving output, is what matters. The fixed offset slows training: 45 networks had not converged after 30{,}000 iterations (error above 5\% to every reference), against none with the factor 16. A crude CPU proxy, Newton's method from the initial fields, predicted the split under the ansatz (91/9) but not the released script's distribution (mostly reference 1, where training ends mostly in reference 5). Redrawing the 3000 collocation points every iteration changes little: 21 networks end outside references 1 and 5 and seven references are found (six networks did not converge). All three variants kept the released script's learning-rate decay, which our own setup did not use; that factor was not isolated.
+
+\subsection{Gray--Scott: running the authors' notebooks}\label{sec:gsrepro}
+Since the GINN repository provides code but no trained Gray--Scott weights, we ran its two Gray--Scott notebooks\footnote{\url{https://github.com/ml-jku/GINNs-Geometry-informed-Neural-Networks}, folder \texttt{notebooks/PINN/gray\_scott}, commit \texttt{25a56faf}, accessed December 2026.}: \textbf{Notebook A}, \nolinkurl{gray_scott_PINN_withoutAD.ipynb} (codes $z\sim\mathcal N(0,1)$ resampled every iteration, $n_z=1$, first-layer $\omega_0=4$, lr $10^{-2}$, 2000 iterations), and \textbf{Notebook B}, \nolinkurl{gray_scott_PINN.ipynb} (ten fixed codes, $\omega_0=3$, lr $10^{-2}$, 1000 iterations). Table~\ref{tab:gssettings} compares them with the paper and our runs. We ran both notebooks \emph{verbatim}: code cells executed unchanged and in order, with substitutions only for the device string, the seed where we vary it, and, where stated, the learning rate and number of iterations (for Notebook B, an import of a module missing from the repository was redirected to the repository's own model files). In Part 2 one further line is changed per run (latent dimension, $\omega_0$, or the latent sampler). Notebook A runs used PyTorch 2.2.2 with CUDA on an RTX 4050 laptop GPU in float32, without PyTorch's deterministic mode; Notebook B sets no device and ran on the CPU (same PyTorch version).
+
+\begin{table}[t]
+\centering
+\caption{Gray--Scott settings in the paper (App.~B.1 of \cite{berzins2024geometry}), the two notebooks, and our runs. ``Ours'' is Notebook A with the paper's schedule; Part 2 changes one setting at a time. All use $F=0.028$, $k=0.057$, $D_v=1.2\times10^{-5}$, $D_u=2D_v$ and a periodic $64\times64$ finite-difference grid.}
+\label{tab:gssettings}
+\scriptsize
+\begin{tabular}{@{}L{1.7cm}L{2.2cm}L{2.7cm}L{2.2cm}L{2.9cm}@{}}
+\toprule
+ & Paper & Notebook A & Notebook B & Ours\\
+\midrule
+Learning rate & $10^{-3}$ & $10^{-2}$ & $10^{-2}$ & $10^{-3}$\\
+Iterations & 20{,}000 & 2000 & 1000 & 20{,}000 (one run: 2000)\\
+Latent dim.\ $n_z$ & not stated & 1 & 1 & 1 (Part 2: 2, 3, 8)\\
+Latent sampling & not stated & $\mathcal N(0,1)$, 10 new codes per iteration & 10 fixed codes & as Notebook A (Part 2: uniform sets with gaps)\\
+$\omega_0$ & 3 & 4 & 3 & 4 (one run: 3)\\
+Networks & two SIRENs, 256 / 128 & two SIRENs with positional encoding (periodic), 256 / 128, sigmoid output & two SIRENs with positional encoding & as A\\
+Gradient reward & term rewarding non-zero gradients & $10^{-4}\min(g,1)$, $g$ = batch mean of $|\nabla u|^2+|\nabla v|^2$ divided by 64 & as A & as A\\
+Other & -- & grid shifted by $U[0,1/64]$ every iteration & as A & as A\\
+Seeds & -- & stored run; ours: 0--9 & 0 & 0 (some runs 1, 2)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{With the paper's schedule, Notebook A reproduces the paper's qualitative result (five seeds).} With only the learning rate ($10^{-3}$) and iterations (20{,}000) set as stated in the paper, the generator (seed 0) gives patterned fields at all 121 tested codes $z\in[-3,3]$ (Fig.~\ref{fig:paper}), with residual $4.3\times10^{-6}$ to $2.1\times10^{-5}$ (median $6.3\times10^{-6}$) and contrast $0.10$--$0.12$ (reference $0.10$). With $k_\mathrm{dom}=5.8$ the patterns are about 20\% coarser than the time-stepped references ($\approx7$). Along $z$ the output is one labyrinth that deforms slowly (RMS change of $v$ per step $\Delta z=0.05$: median $0.0056$, maximum $0.0067$). This matches the morphing patterns of \cite{berzins2024geometry} qualitatively; we did not compare residual values. With learning rate $10^{-3}$ and only the notebook's 2000 iterations (seed 0) the fields also stay patterned (contrast $0.13$, residual $1.4\times10^{-5}$ to $1.0\times10^{-4}$): in our runs the learning rate decides the outcome; the longer schedule lowers the residual further. Seeds 1--4 with the paper's schedule also give a continuous family of distinct patterns (contrast $0.11$--$0.13$, median residual $8\times10^{-6}$--$2\times10^{-5}$, at most $6\times10^{-5}$ for $|z|\le3$); none of the five seeds collapses.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/gs_interpolation.png}
-\caption{Stationary residual along straight lines between consecutive trained latent codes (one line per pair; 41 points), fixed-code generators, 3000 iterations, seed 0.}
-\label{fig:interp}
+\includegraphics[width=0.88\textwidth]{figures/gs_paper_schedule_zsweep_u.png}
+\caption{Notebook A with the paper's schedule (lr $10^{-3}$, 20{,}000 iterations), one run, seed 0: field $u$ at 12 latent values $z\in[-3,3]$; panel titles give $z$ and the stationary residual. The residual is between $4.3\times10^{-6}$ and $2.1\times10^{-5}$ at all 121 tested $z$, an RMS imbalance of roughly 20--40\% of the reaction terms (Section~\ref{sec:setup}); time-stepped steady states reach about $10^{-8}$.}
+\label{fig:paper}
 \end{figure}
+
+\textbf{With the notebook's default learning rate, our runs collapse.} With learning rate $10^{-2}$ and 2000 iterations, as set in the notebook, the same code ended in a near-uniform field in all 10 seeds (0--9). In every seed the residual spikes once, between iterations $\approx700$ and $1850$, and the field is flat afterwards (final contrast $0.0003$--$0.014$, residual $3.0$--$8.7\times10^{-6}$); time stepping sends every one of these fields to $(1,0)$. The output stored in the notebook shows a patterned run at this learning rate (last logged training residual $8.2\times10^{-6}$), comparable to or higher than our collapsed fields, so the residual alone does not prefer patterns. We have no mechanism; the robust facts are the single spike and the flat state afterwards. The notebook contains a commented-out line that restarts the optimizer with learning rate $10^{-3}$ after 1000 iterations, with the remark that this sometimes gives much better convergence. With that line enabled (otherwise verbatim, 2000 iterations, seeds 0--9), all 10 seeds keep patterns (contrast $0.06$--$0.13$, residual $0.8$--$2.9\times10^{-5}$), including the three seeds whose residual had spiked before iteration 1000. A spike at learning rate $10^{-2}$ is therefore not fatal by itself; the collapse needs further training at $10^{-2}$ after it.
+
+\textbf{Notebook B} (verbatim, seed 0) reproduces the order of its logged loss ($1.73\times10^{-5}$ vs $1.05\times10^{-5}$) and gives patterns at its ten codes (contrast $0.13$, $k_\mathrm{dom}=4.3$); between them the residual rises to about $10^{-3}$, beyond $|z|>2$ up to $4.9\times10^{-2}$.
+
+\textbf{Our earlier negative results}, that resampled latent codes collapse unless a diversity term is added, came from our own configuration ($n_z=3$, latent std.\ 2, $\omega_0=3$, gradient reward on $u$ only), not from the method: it flattened to the near-uniform field within about 8000 iterations, and narrower latent distributions that avoided this gave almost identical fields. In our replica of Notebook B with learning rate $10^{-3}$ (ten fixed codes), the residual was about $10^{-5}$ at the trained codes and $3.5\times10^{-3}$ to $9.6\times10^{-2}$ at new codes. In our runs, the paper's schedule (or the notebook's own commented-out learning-rate drop) is needed; readers reproducing App.~B.1 should use the paper's schedule rather than the notebook default.
+
+\section{Part 2: open experiments}\label{sec:part2}
+\subsection{Bratu: the initial amplitude decides the branch}\label{sec:sigma}
+The 2D result suggests that ensembles reach far-away solutions only if the initial output field is large enough. Our Bratu ensembles use an exact ansatz as well, $u=x(1-x)\,\mathrm{NN}$ with $x(1-x)\le1/4$, so we checked whether the same holds there ($M=50$, 5000 iterations, $\lambda=1$, five ensembles per setting). Fig.~\ref{fig:amp} plots the share of networks on the far solution against the RMS of the initial output field, divided by the RMS of the far solution(s); both axes were fixed before the runs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/amplitude_mechanism.png}
+\caption{Share of networks ending on a far solution versus the initial output amplitude (median RMS of the initial field over the RMS of the far solutions; Bratu: upper branch, 2D: references other than 1 and 5). Bratu: five ensembles of 50 per point; ansatz $u=x(1-x)\mathrm{NN}$ with $\sigma\in\{0.5,1,2,3\}$, the same multiplied by 4 (x4), the frozen-copy version $x(1-x)(\mathrm{NN}+3\,\mathrm{NN}_0)$ (off4), and a penalty boundary condition (soft). 2D: 100 or 500 networks per point (Section~\ref{sec:2d}), including the frozen-copy run $x(1-x)y(1-y)(\mathrm{NN}+15\,\mathrm{NN}_0)$ (off16). Hollow: more than 20\% of networks unconverged.}
+\label{fig:amp}
+\end{figure}
+
+\textbf{Larger initial fields reach the upper branch more often.} With the plain ansatz the upper-branch share rises with $\sigma$ from $0\%$ ($\sigma=0.5$, 0/250, interval $[0,1.5]\%$) to $6.4\%$, $28\%$ and $35\%$ ($\sigma=1,2,3$; per-ensemble fractions $\sigma=0.5$ vs $2$: exact Mann--Whitney $p=0.008$). Multiplying the output by 4 at fixed $\sigma$ has the same effect as a larger $\sigma$: $26.8\%$ instead of $6.4\%$ at $\sigma=1$, $11.6\%$ instead of $0\%$ at $\sigma=0.5$. The frozen-copy version, which enlarges only the initial field, gives the same shares ($26.8\%$ and $13.6\%$), so in Bratu the amplitude itself matters, not a faster-moving output. The share levels off at about 27--35\% for amplitudes above about 0.7 of the upper branch's. Two points do not fit: at $\sigma=3$, 35\% of networks have not converged after 5000 iterations (with 20{,}000 iterations, one ensemble, 17 failures drop to 1 and the split is 25/24), and with a penalty boundary condition ($\sigma=1$) 35\% have not converged and only 5\% reach the upper branch; our prediction of at least 15\% failed there. In the 2D problem the share stays at zero up to an amplitude ratio of 0.44 and is 21--40\% at 3--5 (frozen copy: 30\%, so there too the amplitude itself matters); we have no point in between. The two problems therefore agree in direction and in a threshold of order 0.1--1, but do not lie on one curve.
+
+\subsection{Gray--Scott: latent dimension}\label{sec:nz}
+We trained Notebook A with the paper's schedule and changed only the latent dimension, $n_z\in\{1,2,3,8\}$, one seed each, plus a second seed for $n_z=3$ and one run with $\omega_0=3$ (Table~\ref{tab:nz}).
+
+\begin{table}[t]
+\centering
+\caption{Gray--Scott generators (Notebook A, lr $10^{-3}$, 20{,}000 iterations) for different latent dimensions. Residual: median, contrast and $k_\mathrm{dom}$: mean over 10 codes $z\sim\mathcal N(0,I)$. ``Relaxed'': mean contrast after 5000 time steps. $r_b$: valid radius (Section~\ref{sec:setup}). $^\dagger$$r_b$ set by the contrast criterion; residual alone stays below $10^{-4}$ up to $|z|=4.5$. $^\ddagger$Decays to $(1,0)$ under time stepping.}
+\label{tab:nz}
+\scriptsize
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llcccccl@{}}
+\toprule
+$n_z$ & seed & residual & contrast & $k_\mathrm{dom}$ & relaxed & $r_b$ & outcome\\
+\midrule
+1 & 0 & $5.1\times10^{-6}$ & 0.120 & 5.8 & 0.098 & 4.25 & patterns\\
+1, $\omega_0=3$ & 0 & $8.9\times10^{-6}$ & 0.122 & 4.6 & 0.098 & 3.25 & coarser patterns\\
+2 & 0 & $2.4\times10^{-6}$ & 0.123 & 5.1 & 0.099 & 4.75 & patterns\\
+3 & 0 & $2.2\times10^{-6}$ & 0.054 & 2.0 & 0.079 & 3.25$^\dagger$ & straight stripes\\
+3 & 1 & $3.2\times10^{-6}$ & 0.013 & -- & 0.098 & -- & near-uniform\\
+8 & 0 & $9.3\times10^{-8}$ & 0.0006 & -- & 0.0 & -- & near-uniform$^\ddagger$\\
+\midrule
+reference & 16 & $4.8\times10^{-9}$ & 0.10 & 7.0 & -- & -- & time-stepped\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In our runs, $n_z=1$ and $2$ work: patterned fields with residual $5.1\times10^{-6}$ and $2.4\times10^{-6}$, and valid radii $r_b=4.25$ and $4.75$. $n_z=3$ is at the edge. Seed 0 avoids collapse but switches to straight stripes ($k_\mathrm{dom}=2$, contrast $0.054$) with a lower residual than the $n_z=1$ labyrinths; under time stepping 8 of 10 sampled fields turn into labyrinths and 2 decay to $(1,0)$. Seed 1 is near-uniform (contrast $0.013$), but time stepping regrows labyrinths from it, so a faint pattern remains. $n_z=8$ collapses to a near-uniform field (contrast $6\times10^{-4}$) with a residual ($9\times10^{-8}$) lower than that of any patterned run. In both cases the loss reaches a lower value with a simpler state. $\omega_0=3$, as in the paper, also works and gives coarser patterns ($k_\mathrm{dom}=4.6$ vs $5.8$). The variation with $z$ is mostly not translation (only 3\% and 10\% of $\partial v/\partial z$ for $n_z=2$ and $3$). (Training codes concentrate near $|z|\approx\sqrt{n_z}$, so a fixed radius probes different parts of the trained region for different $n_z$.) These results hold for otherwise unchanged notebook settings; we did not reweight the loss or retune $\omega_0$ or the learning rate per $n_z$, so they do not show that the method cannot use more latent dimensions. The paper does not state its $n_z$.
+
+\subsection{Gray--Scott: validity follows the sampled latent set}\label{sec:gap}
+Notebook B is valid at its ten fixed codes and not between them (with lr $10^{-2}$ and 1000 iterations, so this is confounded with training length). To test whether validity is a property of where codes are sampled, we trained Notebook A ($n_z=1$, paper schedule) with latent codes drawn uniformly from different sets at the same density of 2.5 codes per unit of $z$ per iteration, so the gap runs see about half as many codes per iteration as the continuous run (Fig.~\ref{fig:gap}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/gs_zsweep_gap.png}
+\caption{Gray--Scott generator (Notebook A, $n_z=1$, paper schedule, seed 0) trained with latent codes drawn from the shaded set: continuous $U[-2,2]$ (top), a gap of width 2 (middle) and a gap of width 0.5 (bottom). Curves: stationary residual along $z$. Below: $u$ at five values of $z$ for the continuous model and the model with the gap of width 2.}
+\label{fig:gap}
+\end{figure}
+
+With continuous codes from $U[-2,2]$ (seed 0) the generator is valid on the whole interval (residual at most $3.5\times10^{-6}$) and up to about $|z|=2.5$ outside it. With a \emph{gap of width 2} (codes only from $1<|z|<2$; seeds 0, 1, 2) the gap is not valid in any seed: the maximum residual in the gap is 1040, 335 and about $1.7\times10^4$ times the median at the trained codes, and the fields at $z=0$ are not solutions (residual $4\times10^{-3}$ to $5\times10^{-2}$), although their contrast ($0.11$--$0.16$) is as high as that of patterns; contrast alone does not separate patterns from such invalid fields, so validity is judged by the residual. A wider gap ($3<|z|<4$, one seed) gives the same picture (factor 2693), while a \emph{gap of width 0.5} ($0.25<|z|<2$; seed 0) is bridged (residual rises by a factor of 2): its half-width is within the distance over which the generator also extrapolates validly beyond its trained interval. In these runs the generator is valid on the sampled set and within about $0.25$--$0.5$ in $z$ of it; its smoothness does not carry validity across a gap of width 2. Fixed codes are the extreme case (Notebook B, and our replica in Section~\ref{sec:gsrepro}).
+
+\subsection{Gray--Scott: what the generator outputs}\label{sec:relax}
+The generated fields have a stationary residual of $10^{-6}$--$10^{-5}$, far above that of steady states ($\approx10^{-8}$), and are not steady states of the time-dependent system: for the generator of Section~\ref{sec:gsrepro}, stay is $0.23$ (reference patterns $0.89$--$0.96$), and time stepping turns the fields into labyrinths of similar contrast (relaxed contrast $0.098$). We time-stepped the fields of the continuous $U[-2,2]$ generator at 41 codes $z\in[-2,2]$ ($\Delta z=0.1$) for 20{,}000 explicit Euler steps ($\Delta t=1$ in grid units). All end states are patterned (contrast $\ge0.097$) and are steady states to the accuracy of the reference patterns (median residual $1.1\times10^{-8}$). They are \emph{37 different} steady states (two counted as equal if their shift-aligned RMS distance is below $0.025$; 31--40 for thresholds $0.01$--$0.05$). Neighbouring codes, $0.1$ apart, mostly end in different states. A finer scan ($\Delta z=0.005$) gives the same picture: the end state changes almost from one code to the next and is determined only weakly by the generated field (one model, one seed).
+
+In this run, the generator thus outputs one slowly deforming near-solution along $z$ (residual $\sim10^{-6}$) that passes through the basins of many steady states; the 37 states come from relaxation, not from the generator. Measured as solutions recovered at steady-state accuracy, the generator recovers none directly. We do not claim that this multiplicity is unusual for this regime.
+
+\textbf{Interpretation (hypothesis).} At a residual of $10^{-6}$--$10^{-5}$ the set of acceptable fields may be connected, so a continuous latent can follow it, while at $10^{-8}$ the steady states are isolated and numerous; we have not tested whether the continuous family survives training to $10^{-8}$.
 
 \section{Limitations}
-(i) Five ensembles per setting for the Bratu $\sigma$ sweep, but a single ensemble for the longer-training, $\lambda$ and 2D experiments; tests pooled over members of one ensemble are descriptive. (ii) Our network differs from the one in \cite{zou2025multiple} in details (we feed $\lambda$ as input). For the 2D problem we matched the published ensemble size and training length, but not every other detail of their network and training, so the 2-of-10 result describes our setup, not the method in general. (iii) Zou et al.\ refine their ensemble solutions with a finite element solver; we compare raw network outputs with our own finite-difference references. (iv) For Gray--Scott we have no published numerical reference; the time-stepped reference is our own, with one initial-condition family and an explicit scheme. Our generators are not steady states, and it is open whether a different loss weighting would fix this. (v) No wall-clock or compute comparison with a classical solver was performed.
+(i) \emph{Seeds:} Bratu, five ensembles per setting; 2D, one run per setting (released script: 100 instead of 500 networks); Gray--Scott, five seeds for the paper's schedule ($n_z=1$) and one per setting otherwise (two for $n_z=3$), one model for the relaxation. (ii) The 2D ablation is one run of 100 networks per variant. Untested: the learning-rate decay of the released script (our setup had none), and the penalty-boundary case of the amplitude claim beyond one Bratu setting. (iii) Zou et al.\ refine with a finite element solver; we compare raw network outputs with our finite-difference references. (iv) The Gray--Scott references are our own (one family of initial conditions, explicit scheme); thresholds are a fixed choice, and CUDA runs are not bit-reproducible. (v) No per-$n_z$ tuning and no compute comparison with a classical solver.
 
 \section{Conclusion}
-On the 1D Bratu problem, random-initialization PINN ensembles recover both analytic solutions accurately, and the fraction on the rarer upper branch is consistent with the published value. Larger initialization scales find the upper branch more often, and the failures they cause are largely a matter of training length. Residual losses track the error but do not determine it, and relative errors can make equally accurate solutions look very different, so accuracy should be measured against references and with the normalization stated. On the 2D problem there are ten reference solutions, but even 500 networks trained for 30{,}000 iterations reach only the two symmetric ones, so recovering all solutions is not automatic and does not follow from a larger ensemble or longer training alone. For Gray--Scott, a generator with resampled latent codes collapses to an almost uniform field unless a diversity term is added, which then keeps the residual high; with fixed codes a larger latent dimension gives more diverse patterns, but only at the trained codes, and the patterns are not accurate steady states.
+Ensembles recovered most solutions when run as published: for Bratu both analytic branches, accurately and at the published upper-branch fraction; for the 2D problem 9 of 10 references with the authors' released script (one run), but only 2 with our implementation from the paper's description. An ablation of the released script traces this to the exact boundary ansatz: it shrinks the initial output field, so all networks start near $u=0$ and end in the two fully symmetric solutions; restoring about half of it restores the spread, also when only the initial field is enlarged (frozen copy), and in Bratu a larger initial field likewise raises the upper-branch share. With an exact ansatz, initialization should be judged by the initial output field, not by the weight scale. The latent generator, run from the authors' notebook with the paper's schedule (five seeds), outputs a continuous family of patterned near-solutions, as the paper describes; with the notebook's default learning rate it collapsed in all 10 seeds, and with the notebook's own commented-out learning-rate drop it kept patterns in all 10. In single-seed runs it gave patterns for $n_z\le2$; it is valid only near the sampled codes, and recovers no steady state directly: its outputs relax to many different ones.
 
-\textbf{Outlook.} The two approaches represent solution sets differently: an ensemble gives a discrete set, a latent variable tries to give a continuous one. A latent that varies continuously can only stay on solutions along connected parts of the solution set, for example the translations of a Gray--Scott pattern. For Bratu, a network $u(x,\lambda)$ cannot represent both branches as a single-valued function of $\lambda$; following the branch through the turning point needs a parameterization along the solution curve, as in continuation methods \cite{allgower2003continuation}. For Gray--Scott, the trained patterns behaved like isolated points separated by non-solutions (we did not factor out translations). Which latent dimensions a residual-trained generator can use without leaving the solution set, and how to build generators that respect this, is the question we plan to address next.
+\textbf{Outlook.} Can loss weighting or tuning per $n_z$ make larger latent dimensions usable? Does the continuous family survive if the generator is trained to a residual near $10^{-8}$?
+
+\textbf{Use of AI tools.} \textbf{[CHECK with supervisor]} Text drafting, code and experiment scheduling were assisted by an AI assistant (Claude, Anthropic); all experiments were run and all numbers checked by the author.
 
 \bibliographystyle{splncs04}
 \bibliography{refs}
 
+\clearpage
 \appendix
-\section{Hyperparameters of the experiments reported here}
-\begin{table}[h]
-\centering
-\caption{Settings used. Scripts: \texttt{experiments/bratu\_validation.py}, \texttt{pde2d\_validation.py}, \texttt{gs\_validation.py}, \texttt{make\_report\_assets.py} in the repository.}
-\small
-\begin{tabular}{@{}L{2.2cm}L{3.0cm}L{2.8cm}L{3.6cm}@{}}
-\toprule
- & Bratu & 2D PDE & Gray--Scott\\
-\midrule
-Members & 50 (400 for Fig.~\ref{fig:big}) & 500 (60 in first runs) & 1 generator, batch 10\\
-Network & 2$\times$50 tanh & 2$\times$50 tanh & SIREN + positional enc.\\
-Optimizer, LR & Adam, $10^{-3}$ & Adam, $10^{-3}$ & Adam, $10^{-3}$\\
-Iterations & 5000 / 20{,}000 & 30{,}000 (6000) & 3000 / 20{,}000\\
-Init.\ scale & $\sigma=0.5,1,2,3$ & $\sigma=1,3$, truncated & latent $\sigma=1$ (Table~\ref{tab:gsfail}: 0.5--2)\\
-Residual & AD & AD & finite difference, $N=64$\\
-Seeds & 5 ($\sigma$ sweep), else 1 & 1 per setting & 3; Table~\ref{tab:gsfail}: 1\\
-Hardware & laptop CPU & GPU (first runs CPU) & NVIDIA RTX 4050 Laptop (6\,GB)\\
-\bottomrule
-\end{tabular}
-\end{table}
-\noindent Software: PyTorch 2.10 (CPU runs) and 2.2.2 with CUDA (GPU runs). Wall-clock: an ensemble of 50 Bratu members with 5000 iterations takes about 2.5 minutes on CPU; the 400-member run with 20{,}000 iterations about 90 minutes; a 2D ensemble of 500 networks with 30{,}000 iterations about 2.2 hours on the GPU; a Gray--Scott model with 3000 iterations about 2.5 minutes on the GPU.
+\section{Reproducibility}\label{app:repro}
+Code: \url{https://github.com/navrjn/PINN-thesis}, commit \textbf{[TODO: commit hash]}. The repository is built around a small PINN toolkit of ours (a command-line tool, \texttt{pinn train}/\texttt{pinn viz}, with one module per problem: \texttt{1d\_bratu/}, \texttt{2d\_pde/}, \texttt{gray\_scott/}); our Bratu and 2D ensembles and our initial Gray--Scott configuration use its problem definitions and models, and the scripts in \texttt{experiments/} add the evaluation against reference solutions. The command and output file of every experiment are listed in the repository's \texttt{README.md} (section ``Reproducing the report''); commands are run from the repository root. GPU runs: PyTorch 2.2.2 with CUDA, NVIDIA RTX 4050 Laptop GPU (6\,GB), float32, environment variable \texttt{KMP\_DUPLICATE\_LIB\_OK=TRUE}. CPU runs: PyTorch 2.10. Third-party code is pinned: GINN notebooks at commit \texttt{25a56faf} (\texttt{ginn\_exact/}), Zou et al.'s script \texttt{2d\_pde/main\_2d\_case6\_high.py} (\texttt{zou\_exact/}). Wall-clock: Bratu, 50 members $\times$ 5000 iterations $\approx2.5$ min (CPU), 400 members $\times$ 20{,}000 iterations $\approx90$ min (CPU); our 2D ensemble, 500 networks $\times$ 30{,}000 iterations $\approx2.2$ h (GPU); released 2D script, 100 networks $\approx88$ min (GPU); 2000-start Newton search $\approx11$ min; one Gray--Scott run of 20{,}000 iterations $\approx10$--12 min (GPU).
+
 \end{document}

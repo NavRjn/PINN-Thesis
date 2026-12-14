@@ -1,0 +1,1 @@
+{"n": 100, "minutes": 3.0, "substitution": ["n = 500", "n = 100"], "iters": 1000, "note": "smoke test, niter 30000->1000"}

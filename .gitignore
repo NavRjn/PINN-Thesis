@@ -18,3 +18,19 @@ node_modules/
 literature/**/*.aux
 literature/**/*.blg
 literature/**/*.out
+
+# Third-party code: fetched, not redistributed (Zou repo has no licence). See README "Third-party code".
+experiments/zou_exact/main_2d_case6_high.py
+experiments/zou_exact/models.py
+experiments/zou_exact/utils.py
+experiments/ginn_exact/*.ipynb
+experiments/ginn_exact/models/
+# Large run outputs (training snapshots, checkpoints, weights, interactive dumps)
+experiments/zou_exact/runs/*/outputs/
+experiments/zou_exact/runs/*/checkpoints/
+experiments/**/*.pt
+experiments/ginn_exact/results/night/z_slider_gap_vs_continuous.html
+grep.exe.stackdump
+repomix-output.xml
+literature/overleaf-remote/
+literature/overleaf-source/main-2.*-2026*.tex

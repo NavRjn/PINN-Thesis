@@ -1,0 +1,9 @@
+{
+ "variant": "soft",
+ "std": 0.5,
+ "seed": 0,
+ "n": 50,
+ "iters": 5000,
+ "init_rms_median": 1.6626918315887451,
+ "seconds": 0.0
+}

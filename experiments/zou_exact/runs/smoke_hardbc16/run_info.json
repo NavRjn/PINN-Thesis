@@ -1,0 +1,1 @@
+{"variant": "hardbc16", "iters": 300, "n": 10, "minutes": 0.4, "substitution": ["n = 500", "n = 10"]}

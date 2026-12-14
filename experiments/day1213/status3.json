@@ -1,0 +1,61 @@
+{
+ "started": "2026-12-14 00:56:36",
+ "steps": [
+  {
+   "step": "Z_hardbc_off16c",
+   "start": "00:56:36",
+   "exit": 0,
+   "minutes": 103.9
+  },
+  {
+   "step": "Z_hardbc_off16c_eval",
+   "start": "02:40:32",
+   "exit": 0,
+   "minutes": 0.2
+  },
+  {
+   "step": "G2_nz3_seed2",
+   "start": "02:40:45",
+   "exit": 0,
+   "minutes": 11.6
+  },
+  {
+   "step": "G2_nz3_seed3",
+   "start": "02:52:24",
+   "exit": 0,
+   "minutes": 11.6
+  },
+  {
+   "step": "G2_nz3_seed4",
+   "start": "03:04:01",
+   "exit": 0,
+   "minutes": 11.7
+  },
+  {
+   "step": "G2_nz2_seed1",
+   "start": "03:15:40",
+   "exit": 0,
+   "minutes": 11.6
+  },
+  {
+   "step": "G2_nz2_seed2",
+   "start": "03:27:17",
+   "exit": 0,
+   "minutes": 11.6
+  },
+  {
+   "step": "G2_nz8_seed1",
+   "start": "03:38:54",
+   "exit": 0,
+   "minutes": 11.6
+  },
+  {
+   "step": "G2_nz8_seed2",
+   "start": "03:50:32",
+   "exit": 0,
+   "minutes": 11.6
+  }
+ ],
+ "current": null,
+ "finished": "2026-12-14 04:02:10"
+}

@@ -1,0 +1,36 @@
+{
+ "tag": "zou_n100",
+ "n_nets": 100,
+ "n_refs": 10,
+ "n_refs_original": 10,
+ "found_raw_lt5pct": [
+  4,
+  6,
+  1,
+  5,
+  68,
+  5,
+  1,
+  7,
+  1,
+  0
+ ],
+ "unconverged_raw": 2,
+ "median_nearest_err": 0.011727459623931836,
+ "boundary_max_abs_median": 0.016298502683639526,
+ "found_after_newton": [
+  4,
+  7,
+  1,
+  5,
+  68,
+  5,
+  1,
+  8,
+  1,
+  0
+ ],
+ "newton_failed": 0,
+ "new_solutions_after_newton": 0,
+ "members_to_new": 0
+}

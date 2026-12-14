@@ -1,0 +1,37 @@
+{
+ "tag": "smoke_hardbc",
+ "variant": "hardbc",
+ "n_nets": 10,
+ "n_refs": 10,
+ "n_refs_original": 10,
+ "found_raw_lt5pct": [
+  10,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "unconverged_raw": 0,
+ "median_nearest_err": 0.0046321959917878346,
+ "boundary_max_abs_median": 0.0,
+ "found_after_newton": [
+  10,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "newton_failed": 0,
+ "new_solutions_after_newton": 0,
+ "members_to_new": 0
+}

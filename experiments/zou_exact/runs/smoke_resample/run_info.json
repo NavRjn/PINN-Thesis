@@ -1,0 +1,1 @@
+{"variant": "resample", "iters": 300, "n": 10, "minutes": 0.3, "substitution": ["n = 500", "n = 10"]}

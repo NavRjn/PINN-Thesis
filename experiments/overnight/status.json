@@ -1,0 +1,79 @@
+{
+ "started": "2026-12-12 01:41:09",
+ "steps": [
+  {
+   "step": "C0_2d_search2000",
+   "start": "01:41:09",
+   "exit": 0,
+   "minutes": 10.7
+  },
+  {
+   "step": "G2_nz2",
+   "start": "01:51:50",
+   "exit": 0,
+   "minutes": 11.7
+  },
+  {
+   "step": "G2_nz3",
+   "start": "02:03:31",
+   "exit": 0,
+   "minutes": 11.7
+  },
+  {
+   "step": "G2_nz8",
+   "start": "02:15:10",
+   "exit": 0,
+   "minutes": 11.5
+  },
+  {
+   "step": "E2_full_m2_2",
+   "start": "02:26:43",
+   "exit": 0,
+   "minutes": 11.6
+  },
+  {
+   "step": "E1_gap1",
+   "start": "02:38:19",
+   "exit": 0,
+   "minutes": 10.2
+  },
+  {
+   "step": "E3_gap3",
+   "start": "02:48:30",
+   "exit": 0,
+   "minutes": 10.3
+  },
+  {
+   "step": "Z1_zou_n100",
+   "start": "02:58:45",
+   "exit": 0,
+   "minutes": 88.1
+  },
+  {
+   "step": "Z2_eval_zou",
+   "start": "04:26:52",
+   "exit": 0,
+   "minutes": 0.1
+  },
+  {
+   "step": "Z2_eval_zou_it1000",
+   "start": "04:27:01",
+   "exit": 0,
+   "minutes": 0.3
+  },
+  {
+   "step": "W0_3",
+   "start": "04:27:19",
+   "exit": 0,
+   "minutes": 11.7
+  },
+  {
+   "step": "REPORT",
+   "start": "04:39:03",
+   "exit": 0,
+   "minutes": 0.1
+  }
+ ],
+ "current": null,
+ "finished": "2026-12-12 04:39:08"
+}

@@ -103,3 +103,51 @@ Also 2026-12-05 (reviewer pass): Bratu "27x error at equal loss" was a normaliza
 - 🟢 Reviewer claimed the 2D reference set is incomplete under the square's symmetries. Wrong: applying the 8 symmetries to each reference gives orbits {1}, {5}, {2,4,6,8}, {3,7,9,10}; every image is in the set (max diff ~1e-15).
 - 🔴 Cause of the confusion was ours: on the 48x48 grid r[24,24] is off-centre, so mirror images had different "u(1/2,1/2)" labels. Figure now uses the mean of the 4 central points (-1.07, 2.06 x4, 1.37 x4, 3.08).
 - 🟡 Text caveats added: lambda sweep confounded with first-layer bias spread; GS diversity not translation-invariant and contrast-dependent; theta clash fixed (network parameters now phi).
+
+### 2026-12-11: gallery of all saved Gray-Scott runs (`experiments/gs_gallery.py`, results/gs_gallery/index.html)
+- 🟢 nz=0 (single SIREN, runs 20260521_151343 / 20260609_015828): real Gray-Scott labyrinth, contrast 0.10 (ref 0.10), residual 6e-7 / 2e-6, wavenumber 5.4 (ref ~7). The previous survey skipped nz=0 and short runs.
+- 🟡 nz=1 without diversity term (e.g. 20260515_162814, 10k its): blurry labyrinth-like fields, residual 1e-5, k 2-4, little diversity (0.06, not translation); under time stepping they turn into labyrinths (relaxed contrast 0.097).
+- 🔴 Diversity-term runs (w_div 5e-4, contrast 0.48, k 1.7): large blobs that DIE to the uniform state (1,0) under the real dynamics (relaxed contrast 0.000). Not Gray-Scott patterns.
+- 🟡 Stability metric 'stay' (shift-aligned corr of v with v after 5000 Euler steps): references 0.89-0.96; every network field <= 0.16 (nz=0 0.14-0.16). 500-step version: nz=0 0.30-0.35.
+- 🟡 Old runs 20260422/23/26_162728 and 20260514_151030 have incompatible architectures (not loadable).
+
+### 2026-12-12: authors' Gray-Scott notebooks run verbatim (`experiments/ginn_exact/`)
+Source pinned at ml-jku/GINNs @ 25a56faf; notebook code cells exec'd unchanged; their models/NN.py, models/siren.py unmodified
+(PINN notebook imports `toy_tasks.NN`/`siren`, which never existed in the public repo -> import aliases in shim/).
+- 🔴 `gray_scott_PINN_withoutAD.ipynb` (paper-linked; nz=1, z RESAMPLED, w0=4, lr 1e-2, 2000 its): 10/10 seeds collapse to near-uniform
+  (contrast 0.0003-0.014) after a residual spike at its 700-1800. Mechanism: gradient reward rises to its clip (1), loses its gradient, lr 1e-2 spike
+  -> flat state. Authors' saved run hovered at the clip and survived. Final residual of collapsed runs (3-9e-6) is LOWER than the authors' 8e-6.
+- 🟢 Same notebook with the PAPER schedule (lr 1e-3, 20,000 its; only those two substitutions), seed 0: works. Contrast 0.12, k 5.8,
+  residual 4e-6..2e-5 over all z in [-3,3], patterns morph smoothly with z (RMS change/z-step ~0.005, no barrier). 3 loss spikes recovered.
+  Not exact steady states (stay 0.23 vs reference ~0.9).
+- 🟢 `gray_scott_PINN.ipynb` (10 FIXED codes, w0=3, lr 1e-2, 1000 its, CPU), seed 0: loss curve matches the authors' in shape
+  (final 1.7e-5 vs their 1.05e-5); patterns at trained codes (contrast 0.13, k 4.3); between codes residual bumps to ~1e-3, beyond |z|>2 to 1e-2.
+- 🟡 Repo/report setup differs from the working one: nz 3 (vs 1), sigma 2 (vs 1), w0 3 (vs 4), grad reward on u only /32 (vs u+v /64).
+
+
+## 2026-12-12 overnight queue (seed 0; full tables in experiments/overnight/REPORT.md)
+- Setup: authors' notebook verbatim + paper schedule (lr 1e-3, 20k) = P; one textual change per run (nz, w0, z sampler). Zou 2D script verbatim with n=100.
+- C0: notebook residual / ours = 1.000000 in all runs. 2D Newton search (2000 starts, modes to 5x5): exactly the 10 known solutions.
+- G2: nz 1/2/3/8 -> r_b 4.25/4.75/3.25/collapsed; nz 3 = stripe pattern (k 2, contrast 0.05, stay 0.01). Exposure-law fit R^2 0.38 (not supported). Translation share of dv/dz 3-10%.
+- E: E2 (U[-2,2]) fine; E1 (gap |z|<1) gap residual max 1.3e-2 (1040x), junk fields at z=0, intervals hold different patterns (corr with E2 0.30); E3 (gap |z|<3) 2700x. Predictions (gap filled, corr>0.8) wrong.
+- Z: verbatim Zou, 30k its: raw found per ref 4/6/1/5/68/5/1/7/1/0, 2 unconverged, boundary |u| 0.016; Newton polish identical. Prediction (mostly refs 1, 5) wrong.
+- W0=3: works, k 4.63 vs 5.78.
+- The 05:37 follow-up (session cron) did not fire; no follow-up runs.
+
+## 2026-12-12 daytime follow-up (details: experiments/overnight/FOLLOWUP.md)
+- Gap barrier robust over 3 seeds (335-17,700x); gap 0.5 filled (ratio 2); critical gap width between 0.5 and 2.
+- nz=3: seed 0 stripes, seed 1 collapse -> edge of the dimension limit.
+- Relaxing the continuous family: 37 distinct steady states from 41 z in [-2,2]: the generator's outputs are transient near-solutions spanning many basins.
+- The gap does not create diversity (continuous controls P/F2 decorrelate as much).
+- Zou hard-BC init amplitude 30x smaller; Newton basin proxy -> refs 1 and 5 only. Ablation queued for tonight (run_tonight_zou.sh).
+
+## 2026-12-13 night (panel-reviewed plan: literature/rewrite-2026-12-12/PANEL_NIGHT.md; results: experiments/night1213/)
+- Zou ablation (released script, 100 nets, one change each). Members outside refs 1&5 (verbatim 26/100, 9 refs):
+  hardbc 0/100 (90 ref 1 / 10 ref 5; predicted <=3, held); hardbc16 40/100, 8 refs (predicted >=10, held); resample 21/100, 7 refs, 6 unconverged (predicted >=15, held; ~verbatim).
+  -> the shrunken initial output field (x(1-x)y(1-y) <= 1/16) causes our refs-1-and-5-only result; x16 also scales gradients.
+  Newton init proxy predicted the hardbc split (91/9 vs 90/10).
+- GA: notebook A, lr 1e-2, its own commented-out `if i==1000: opt = Adam(lr=1e-3)` enabled, 2000 its, seeds 0-9: 10/10 patterned
+  (contrast 0.06-0.13, residual 0.8-2.9e-5, r_b 2.25-3.75). Seeds 0,1,3 spiked before 1000 (691, 761, 433) and still survived:
+  predicted flat -> prediction wrong. Spikes of seeds 0,1 match the old unlabelled plot (row order = seeds).
+- GB: E2 fine z (201 z in [-0.5,0.5], float32, 20k Euler): 57 end states, 65 plateaus (states recur), median plateau 0.01, max 0.12;
+  noise of one z-step size flips the end state in 4/20; corr(generated, own end state) 0.13-0.18 (< unrelated ~0.3).

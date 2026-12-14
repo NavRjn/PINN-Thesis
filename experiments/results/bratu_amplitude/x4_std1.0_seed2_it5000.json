@@ -1,0 +1,22 @@
+{
+ "variant": "x4",
+ "std": 1.0,
+ "seed": 2,
+ "n": 50,
+ "iters": 5000,
+ "init_rms_median": 3.819396734237671,
+ "success_rate": 0.9,
+ "branch0": 34,
+ "branch1": 11,
+ "failures": 5,
+ "median_res": 0.004482418764382601,
+ "median_err_ok": 0.0006678855279460549,
+ "median_err_all": 0.000863268447574228,
+ "spearman_res_err": 0.6368787515006001,
+ "upper_frac": 0.22,
+ "ref_rms": [
+  0.10216621309518814,
+  2.7530934810638428
+ ],
+ "seconds": 112.6
+}

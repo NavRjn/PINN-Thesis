@@ -1,0 +1,110 @@
+{
+ "started": "2026-12-13 01:54:59",
+ "steps": [
+  {
+   "step": "GA_lrdrop_s0",
+   "start": "01:54:59",
+   "exit": 0,
+   "minutes": 1.5
+  },
+  {
+   "step": "GA_lrdrop_s1",
+   "start": "01:56:29",
+   "exit": 0,
+   "minutes": 1.5
+  },
+  {
+   "step": "GA_lrdrop_s2",
+   "start": "01:57:59",
+   "exit": 0,
+   "minutes": 1.5
+  },
+  {
+   "step": "GA_lrdrop_s3",
+   "start": "01:59:29",
+   "exit": 0,
+   "minutes": 1.7
+  },
+  {
+   "step": "GA_lrdrop_s4",
+   "start": "02:01:09",
+   "exit": 0,
+   "minutes": 1.7
+  },
+  {
+   "step": "GA_lrdrop_s5",
+   "start": "02:02:51",
+   "exit": 0,
+   "minutes": 1.7
+  },
+  {
+   "step": "GA_lrdrop_s6",
+   "start": "02:04:34",
+   "exit": 0,
+   "minutes": 1.7
+  },
+  {
+   "step": "GA_lrdrop_s7",
+   "start": "02:06:17",
+   "exit": 0,
+   "minutes": 1.7
+  },
+  {
+   "step": "GA_lrdrop_s8",
+   "start": "02:07:59",
+   "exit": 0,
+   "minutes": 1.5
+  },
+  {
+   "step": "GA_lrdrop_s9",
+   "start": "02:09:31",
+   "exit": 0,
+   "minutes": 1.5
+  },
+  {
+   "step": "Z_hardbc",
+   "start": "02:11:01",
+   "exit": 0,
+   "minutes": 102.0
+  },
+  {
+   "step": "Z_hardbc_eval",
+   "start": "03:53:00",
+   "exit": 0,
+   "minutes": 0.1
+  },
+  {
+   "step": "Z_hardbc16",
+   "start": "03:53:08",
+   "exit": 0,
+   "minutes": 101.9
+  },
+  {
+   "step": "Z_hardbc16_eval",
+   "start": "05:35:02",
+   "exit": 0,
+   "minutes": 0.1
+  },
+  {
+   "step": "Z_resample",
+   "start": "05:35:10",
+   "exit": 0,
+   "minutes": 87.8
+  },
+  {
+   "step": "Z_resample_eval",
+   "start": "07:02:56",
+   "exit": 0,
+   "minutes": 0.2
+  },
+  {
+   "step": "RESULTS",
+   "start": "07:03:05",
+   "exit": 0,
+   "minutes": 0.0
+  }
+ ],
+ "GB": "exit 0",
+ "current": null,
+ "finished": "2026-12-13 07:03:06"
+}

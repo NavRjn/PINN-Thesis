@@ -1,0 +1,22 @@
+{
+ "variant": "ansatz",
+ "std": 1.0,
+ "seed": 99,
+ "n": 50,
+ "iters": 50,
+ "init_rms_median": 0.8634329438209534,
+ "success_rate": 0.06,
+ "branch0": 2,
+ "branch1": 1,
+ "failures": 47,
+ "median_res": 4.289072036743164,
+ "median_err_ok": 0.04062380641698837,
+ "median_err_all": 0.6315053701400757,
+ "spearman_res_err": 0.7925570228091235,
+ "upper_frac": 0.02,
+ "ref_rms": [
+  0.10216621309518814,
+  2.7530934810638428
+ ],
+ "seconds": 7.4
+}

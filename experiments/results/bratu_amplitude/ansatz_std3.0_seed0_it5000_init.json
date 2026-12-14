@@ -1,0 +1,9 @@
+{
+ "variant": "ansatz",
+ "std": 3.0,
+ "seed": 0,
+ "n": 50,
+ "iters": 5000,
+ "init_rms_median": 2.3225972652435303,
+ "seconds": 0.0
+}

@@ -1,0 +1,10 @@
+{
+ "tries": 2000,
+ "n_found": 10,
+ "n_old": 10,
+ "n_new": 0,
+ "old_all_found": true,
+ "new_centre_values": [],
+ "new_max_abs": [],
+ "found_set_closed_under_symmetry": true
+}

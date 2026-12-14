@@ -1,0 +1,12 @@
+{
+ "started": "2026-12-13 20:12:01",
+ "steps": [
+  {
+   "step": "P_seed1",
+   "start": "20:12:01",
+   "exit": 0,
+   "minutes": 13.1
+  }
+ ],
+ "current": "P_seed2"
+}
